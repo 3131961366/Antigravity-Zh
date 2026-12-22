@@ -16,13 +16,17 @@ import java.io.ByteArrayOutputStream;
 import java.io.DataInputStream;
 import java.io.File;
 import java.io.InputStream;
+import java.lang.reflect.Constructor;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -70,6 +74,39 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static volatile Context appContext;
     private static boolean missedReceiverRegistered = false;
 
+    /* 服务端下发的用量/方案文案（不在 APK 资源内，无法通过 Resources 翻译），
+       在数据模型构造时按词典与模板翻译。类名对应当前适配版本（1000000144）。 */
+    private static final Map<String, String> SERVER_TEXT = new HashMap<>();
+    private static final Set<String> SERVER_TEXT_LOGGED = new HashSet<>();
+    private static final Pattern P_LIMIT_REFRESH = Pattern.compile(
+            "^You have used (some|all) of your (.+?) limit,? it will fully refresh in (.+?)\\.?$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_LIMIT_UPGRADE = Pattern.compile(
+            "^You can upgrade to (?:a |an )?(.+?) plan to receive higher rate limits\\.?$",
+            Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_LIMIT_REMAINING = Pattern.compile(
+            "^(.+?) Limit Remaining$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_LIMIT_REFRESH_ALT = Pattern.compile(
+            "^Your (.+?) limit will (?:fully )?refresh in (.+?)\\.?$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_MODELS_WITHIN = Pattern.compile(
+            "^Models within this group:\\s*(.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_UPGRADE_TO = Pattern.compile(
+            "^Upgrade to (.+)$", Pattern.CASE_INSENSITIVE);
+    private static final Pattern P_DAYS = Pattern.compile("(?i)\\b(\\d+)\\s+days?\\b");
+    private static final Pattern P_HOURS = Pattern.compile("(?i)\\b(\\d+)\\s+hours?\\b");
+    private static final Pattern P_MINUTES = Pattern.compile("(?i)\\b(\\d+)\\s+minutes?\\b");
+    private static final Pattern P_SECONDS = Pattern.compile("(?i)\\b(\\d+)\\s+seconds?\\b");
+
+    static {
+        SERVER_TEXT.put("weekly limit remaining", "每周额度剩余");
+        SERVER_TEXT.put("five hour limit remaining", "5 小时额度剩余");
+        SERVER_TEXT.put("daily limit remaining", "每日额度剩余");
+        SERVER_TEXT.put("monthly limit remaining", "每月额度剩余");
+        SERVER_TEXT.put("hourly limit remaining", "每小时额度剩余");
+        SERVER_TEXT.put("gemini models", "Gemini 模型");
+        SERVER_TEXT.put("claude and gpt models", "Claude 和 GPT 模型");
+    }
+
     private static final class Entry {
         final String name;
         final String zh;
@@ -93,6 +130,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             Map<Integer, Entry> map = getTranslations();
             hook(lpparam.classLoader);
             hookAppStart(lpparam.classLoader);
+            hookServerStrings(lpparam.classLoader);
             XposedBridge.log(TAG + ": hooks installed, entries=" + map.size()
                     + ", named=" + BY_NAME.size());
         } catch (Throwable t) {
@@ -364,6 +402,166 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    /** 翻译服务端下发的英文文案（额度标题/说明、模型分组名、方案升级说明）。 */
+    private static String translateServerText(String s) {
+        if (s == null || !GATE_OPEN) return s;
+        String t = s.trim();
+        if (t.isEmpty()) return s;
+        boolean hasAscii = false;
+        for (int i = 0; i < t.length(); i++) {
+            char c = t.charAt(i);
+            if ((c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z')) {
+                hasAscii = true;
+                break;
+            }
+        }
+        if (!hasAscii) return s;
+        String mapped = SERVER_TEXT.get(t.toLowerCase(Locale.ROOT));
+        if (mapped != null) return mapped;
+        Matcher m = P_LIMIT_REFRESH.matcher(t);
+        if (m.matches()) {
+            String lw = translateLimitWord(m.group(2));
+            if (lw != null) {
+                String dur = translateDuration(m.group(3));
+                String head = "all".equalsIgnoreCase(m.group(1)) ? "已用完" : "已使用部分";
+                String gap = (lw.charAt(0) >= '0' && lw.charAt(0) <= '9') ? " " : "";
+                return head + gap + lw + "额度，将在 " + dur + "后刷新。";
+            }
+        }
+        m = P_LIMIT_UPGRADE.matcher(t);
+        if (m.matches()) {
+            return "升级到 " + m.group(1).trim() + " 方案即可获得更高的用量上限。";
+        }
+        m = P_LIMIT_REMAINING.matcher(t);
+        if (m.matches()) {
+            String lw = translateLimitWord(m.group(1));
+            if (lw != null) return lw + "额度剩余";
+        }
+        m = P_LIMIT_REFRESH_ALT.matcher(t);
+        if (m.matches()) {
+            String lw = translateLimitWord(m.group(1));
+            if (lw != null) return "你的" + lw + "额度将在 " + translateDuration(m.group(2)) + "后刷新。";
+        }
+        m = P_MODELS_WITHIN.matcher(t);
+        if (m.matches()) {
+            return "此分组包含的模型：" + m.group(1).trim();
+        }
+        m = P_UPGRADE_TO.matcher(t);
+        if (m.matches()) {
+            return "升级到 " + m.group(1).trim();
+        }
+        synchronized (SERVER_TEXT_LOGGED) {
+            if (SERVER_TEXT_LOGGED.add(t)) {
+                XposedBridge.log(TAG + ": untranslated server text: " + t);
+            }
+        }
+        return s;
+    }
+
+    private static String translateLimitWord(String w) {
+        if (w == null) return null;
+        String k = w.trim().toLowerCase(Locale.ROOT);
+        if (k.equals("weekly") || k.equals("week")) return "每周";
+        if (k.equals("daily") || k.equals("day")) return "每日";
+        if (k.equals("monthly") || k.equals("month")) return "每月";
+        if (k.equals("hourly") || k.equals("hour")) return "每小时";
+        if (k.equals("5-hour") || k.equals("5 hour") || k.equals("five hour") || k.equals("five-hour")) {
+            return "5 小时";
+        }
+        return null;
+    }
+
+    private static String translateDuration(String d) {
+        if (d == null) return "";
+        String out = d.trim();
+        out = P_DAYS.matcher(out).replaceAll("$1 天");
+        out = P_HOURS.matcher(out).replaceAll("$1 小时");
+        out = P_MINUTES.matcher(out).replaceAll("$1 分钟");
+        out = P_SECONDS.matcher(out).replaceAll("$1 秒");
+        out = out.replace(", ", " ");
+        return out;
+    }
+
+    private static void translateArg(XC_MethodHook.MethodHookParam param, int idx) {
+        try {
+            Object v = param.args[idx];
+            if (!(v instanceof String)) return;
+            String zh = translateServerText((String) v);
+            if (zh != null && !zh.equals(v)) param.args[idx] = zh;
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void hookServerStrings(ClassLoader cl) {
+        int hooked = 0;
+        // QuotaBucket(displayName, description, window, remainingFraction, remainingAmount, isDisabled, resetTime)
+        try {
+            Class<?> c = Class.forName("lid", false, cl);
+            for (Constructor<?> ctor : c.getDeclaredConstructors()) {
+                Class<?>[] p = ctor.getParameterTypes();
+                if (p.length == 7 && p[0] == String.class && p[1] == String.class
+                        && p[2] == String.class && p[3] == Double.class && p[4] == Long.class
+                        && p[5] == boolean.class && p[6].getName().endsWith("Instant")) {
+                    XposedBridge.hookMethod(ctor, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            translateArg(param, 0);
+                            translateArg(param, 1);
+                        }
+                    });
+                    hooked++;
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + ": quota bucket hook skipped: " + t);
+        }
+        // QuotaGroup(displayName, description, buckets)
+        try {
+            Class<?> c = Class.forName("lie", false, cl);
+            for (Constructor<?> ctor : c.getDeclaredConstructors()) {
+                Class<?>[] p = ctor.getParameterTypes();
+                if (p.length == 3 && p[0] == String.class && p[1] == String.class
+                        && java.util.List.class.isAssignableFrom(p[2])) {
+                    XposedBridge.hookMethod(ctor, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            translateArg(param, 0);
+                            translateArg(param, 1);
+                        }
+                    });
+                    hooked++;
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + ": quota group hook skipped: " + t);
+        }
+        // UserPlan(id, displayName, upgradeText, upgradeUri, upgradeButtonText, eligible, manageable, remoteEnv)
+        try {
+            Class<?> c = Class.forName("lif", false, cl);
+            for (Constructor<?> ctor : c.getDeclaredConstructors()) {
+                Class<?>[] p = ctor.getParameterTypes();
+                if (p.length == 8 && p[0] == String.class && p[1] == String.class
+                        && p[2] == String.class && p[3] == String.class && p[4] == String.class
+                        && p[5] == boolean.class && p[6] == boolean.class && p[7] == boolean.class) {
+                    XposedBridge.hookMethod(ctor, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            translateArg(param, 2);
+                            translateArg(param, 4);
+                        }
+                    });
+                    hooked++;
+                    break;
+                }
+            }
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + ": user plan hook skipped: " + t);
+        }
+        XposedBridge.log(TAG + ": server text hooks installed=" + hooked);
     }
 
     private static void hook(ClassLoader classLoader) {

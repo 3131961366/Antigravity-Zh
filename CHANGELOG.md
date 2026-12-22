@@ -1,5 +1,12 @@
 # Changelog
 
+## v1.9-dev（开发中，未发布）
+
+- 新增服务端文案汉化：用量页面中由服务端下发的英文文案（额度标题「Weekly Limit Remaining」等、额度说明「You have used some of your weekly limit, it will fully refresh in …」等、模型分组名「Gemini Models」「Claude and GPT models」、模型分组说明「Models within this group: …」、方案升级说明「You can upgrade to a … plan to receive higher rate limits.」、升级按钮文案「Upgrade to AI Ultra」）在数据模型构造时翻译为中文
+- 时间间隔自动中文化（如「6 days, 15 hours」→「6 天 15 小时」）
+- 未识别的服务端英文文案会记录到 LSPosed 日志（`untranslated server text`），便于后续补充词典
+- 版本号 1.9-dev (22)（开发版，暂不发布）
+
 ## v1.8
 
 - 新增 Antigravity 版本兼容性检测：内置适配版本（versionCode 1000000144 / 2026.12.18.1048586977），与当前安装的 Antigravity 版本比对
