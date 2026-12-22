@@ -3,7 +3,7 @@
 
 源文件：tools/translations.tsv（制表符分隔，UTF-8）
   列：resource_id（十进制或 0x 十六进制）、resource_name、english、chinese
-  以 # 开头的行与空行忽略；resource_name / english 可留空（待补），
+  以 # 开头的行与空行忽略；resource_name / english 仅作参考（可留空，不参与打包），
   chinese 不可为空，中文里如需制表符/换行请用 \\t / \\n 转义。
 
 输出二进制格式（与 MainHook.java 解析一致，大端）：
@@ -79,7 +79,7 @@ def main():
         payload = json.loads(Path(args.from_payload).read_text(encoding="utf-8"))
         entries = unpack(base64.b64decode(payload["b64"]))
         lines = ["# resource_id\tresource_name\tenglish\tchinese",
-                 "# resource_name / english 待补（原始载荷只有资源 ID 与中文）"]
+                 "# resource_name / english 待补（可用 aapt2 dump resources 从原版 APK 补齐）"]
         lines += [f"{rid}\t\t\t{escape(zh)}" for rid, zh in entries]
         TSV.write_text("\n".join(lines) + "\n", encoding="utf-8")
         print(f"wrote {TSV} entries={len(entries)}")
