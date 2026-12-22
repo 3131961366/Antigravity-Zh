@@ -3,6 +3,7 @@ package com.antigravity.zh;
 import android.app.Activity;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
@@ -10,6 +11,9 @@ import android.widget.Toast;
 
 public class MainActivity extends Activity {
     private static final String TARGET_PACKAGE = "com.google.android.apps.antigravity";
+
+    private TextView updateBanner;
+    private String latestReleaseUrl = UpdateChecker.RELEASES_LATEST_URL;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -36,6 +40,7 @@ public class MainActivity extends Activity {
         TextView valueVersion = findViewById(R.id.value_version);
         TextView btnOpen = findViewById(R.id.btn_open_target);
         TextView btnSettings = findViewById(R.id.btn_settings);
+        updateBanner = findViewById(R.id.tv_update_banner);
         View cardTip = findViewById(R.id.card_tip);
         TextView tipTitle = findViewById(R.id.tv_tip_title);
         TextView tipBody = findViewById(R.id.tv_tip_body);
@@ -63,6 +68,14 @@ public class MainActivity extends Activity {
         Ui.color(btnOpen, Ui.onAccent(this));
         btnSettings.setBackground(Ui.outlinedCard(this));
         Ui.color(btnSettings, Ui.accent(this));
+        updateBanner.setBackground(Ui.pill(this, Ui.greenBg(this)));
+        Ui.color(updateBanner, Ui.greenText(this));
+        updateBanner.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openReleasePage(latestReleaseUrl);
+            }
+        });
         cardTip.setBackground(Ui.card(this));
         Ui.color(tipTitle, Ui.textPrimary(this));
         Ui.color(tipBody, Ui.textSecondary(this));
@@ -91,6 +104,39 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             }
         });
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        checkUpdateSilently();
+    }
+
+    private void checkUpdateSilently() {
+        UpdateChecker.check(this, new UpdateChecker.Callback() {
+            @Override
+            public void onResult(UpdateChecker.Result result) {
+                if (isFinishing() || updateBanner == null) return;
+                if (result.ok && result.hasUpdate) {
+                    latestReleaseUrl = result.releaseUrl;
+                    updateBanner.setText(getString(R.string.banner_update_available,
+                            "v" + result.latestVersion));
+                    updateBanner.setVisibility(View.VISIBLE);
+                } else {
+                    updateBanner.setVisibility(View.GONE);
+                }
+            }
+        });
+    }
+
+    private void openReleasePage(String url) {
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(url));
+            view.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(view);
+        } catch (Throwable t) {
+            Toast.makeText(this, R.string.toast_no_browser, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private Intent resolveTargetIntent() {

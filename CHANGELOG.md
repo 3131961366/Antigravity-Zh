@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.7
+
+- 新增检查更新功能：读取 GitHub 仓库最新 Release（`releases/latest`）的版本号并与当前版本比较
+- 设置页新增「更新」分区：显示「正在检查更新… / 当前已是最新版本 / 发现新版本 vX，点击前往下载 / 检查失败，点击重试」
+- 首页新增新版本提示条：启动时静默检查，发现新版本时显示可点击的更新提示，点击跳转 Release 页面
+- AndroidManifest 增加 INTERNET 权限（仅用于访问 GitHub API 检查更新）
+- 版本号 1.7 (11)
+
 ## v1.6
 
 - 修复「打开 Antigravity」按钮误报「未找到 Antigravity 应用」：AndroidManifest 增加 `<queries>` 声明目标包（Android 11+ 包可见性要求），并增加显式组件回退启动

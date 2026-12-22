@@ -44,4 +44,17 @@
     <string name="toast_target_missing">未找到 Antigravity 应用</string>
     <string name="settings_footer">Antigravity 中文化 · 酷安@茶凉酒寒cc &amp; Eta（AI 助手）</string>
     <string name="icon_desc">Antigravity 中文化图标</string>
+    <string name="section_update">更新</string>
+    <string name="row_update_title">检查更新</string>
+    <string name="row_update_sub_checking">正在检查更新…</string>
+    <string name="row_update_sub_latest">当前已是最新版本</string>
+    <string name="row_update_sub_available">发现新版本 %1$s，点击前往下载</string>
+    <string name="row_update_sub_failed">检查失败，点击重试</string>
+    <string name="row_update_state_check">检查</string>
+    <string name="row_update_state_latest">最新</string>
+    <string name="row_update_state_available">可更新</string>
+    <string name="row_update_state_failed">重试</string>
+    <string name="banner_update_available">发现新版本 %1$s，点击前往下载</string>
+    <string name="toast_no_browser">未找到可打开链接的浏览器</string>
+    <string name="toast_no_network">网络不可用，请稍后重试</string>
 </resources>

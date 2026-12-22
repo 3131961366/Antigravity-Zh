@@ -2,11 +2,18 @@ package com.antigravity.zh;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class SettingsActivity extends Activity {
+    private TextView updateSub;
+    private TextView updateState;
+    private String latestReleaseUrl = UpdateChecker.RELEASES_LATEST_URL;
+    private boolean checkingUpdate = false;
+    private boolean updateAvailable = false;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -18,6 +25,12 @@ public class SettingsActivity extends Activity {
 
         TextView btnBack = findViewById(R.id.btn_back);
         TextView title = findViewById(R.id.tv_title);
+        TextView sectionUpdate = findViewById(R.id.label_section_update);
+        View cardUpdate = findViewById(R.id.card_update);
+        View rowUpdate = findViewById(R.id.row_update);
+        TextView updateTitle = findViewById(R.id.tv_update_title);
+        updateSub = findViewById(R.id.tv_update_sub);
+        updateState = findViewById(R.id.tv_update_state);
         TextView sectionAbout = findViewById(R.id.label_section_about);
         View cardAbout = findViewById(R.id.card_about);
         View rowAbout = findViewById(R.id.row_about);
@@ -38,6 +51,11 @@ public class SettingsActivity extends Activity {
 
         Ui.color(btnBack, Ui.textPrimary(this));
         Ui.color(title, Ui.textPrimary(this));
+        Ui.color(sectionUpdate, Ui.textSecondary(this));
+        cardUpdate.setBackground(Ui.card(this));
+        Ui.color(updateTitle, Ui.textPrimary(this));
+        Ui.color(updateSub, Ui.textSecondary(this));
+        Ui.color(updateState, Ui.accent(this));
         Ui.color(sectionAbout, Ui.textSecondary(this));
         cardAbout.setBackground(Ui.card(this));
         Ui.color(aboutTitle, Ui.textPrimary(this));
@@ -67,5 +85,55 @@ public class SettingsActivity extends Activity {
                 startActivity(new Intent(SettingsActivity.this, AboutActivity.class));
             }
         });
+        rowUpdate.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (checkingUpdate) return;
+                if (updateAvailable) {
+                    openReleasePage();
+                } else {
+                    checkForUpdate();
+                }
+            }
+        });
+        checkForUpdate();
+    }
+
+    private void checkForUpdate() {
+        checkingUpdate = true;
+        updateAvailable = false;
+        if (updateSub != null) updateSub.setText(R.string.row_update_sub_checking);
+        if (updateState != null) updateState.setText(R.string.row_update_state_check);
+        UpdateChecker.check(this, new UpdateChecker.Callback() {
+            @Override
+            public void onResult(UpdateChecker.Result result) {
+                checkingUpdate = false;
+                updateAvailable = result.ok && result.hasUpdate;
+                if (isFinishing() || updateSub == null || updateState == null) return;
+                if (result.ok) {
+                    latestReleaseUrl = result.releaseUrl;
+                    if (result.hasUpdate) {
+                        updateSub.setText(getString(R.string.row_update_sub_available,
+                                "v" + result.latestVersion));
+                        updateState.setText(R.string.row_update_state_available);
+                    } else {
+                        updateSub.setText(R.string.row_update_sub_latest);
+                        updateState.setText(R.string.row_update_state_latest);
+                    }
+                } else {
+                    updateSub.setText(R.string.row_update_sub_failed);
+                    updateState.setText(R.string.row_update_state_failed);
+                }
+            }
+        });
+    }
+
+    private void openReleasePage() {
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(latestReleaseUrl));
+            startActivity(view);
+        } catch (Throwable t) {
+            Toast.makeText(this, R.string.toast_no_browser, Toast.LENGTH_SHORT).show();
+        }
     }
 }
