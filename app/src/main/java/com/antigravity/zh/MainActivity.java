@@ -1,0 +1,100 @@
+package com.antigravity.zh;
+
+import android.app.Activity;
+import android.content.Intent;
+import android.content.pm.PackageInfo;
+import android.os.Bundle;
+import android.view.View;
+import android.widget.TextView;
+import android.widget.Toast;
+
+public class MainActivity extends Activity {
+    private static final String TARGET_PACKAGE = "com.google.android.apps.antigravity";
+
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setContentView(R.layout.activity_main);
+        Ui.applySystemBars(this);
+
+        View root = findViewById(R.id.root);
+        root.setBackgroundColor(Ui.pageBg(this));
+
+        TextView appName = findViewById(R.id.tv_app_name);
+        TextView subtitle = findViewById(R.id.tv_subtitle);
+        View cardStatus = findViewById(R.id.card_status);
+        View dot = findViewById(R.id.dot_status);
+        TextView status = findViewById(R.id.tv_status);
+        TextView badge = findViewById(R.id.tv_badge);
+        TextView statusDesc = findViewById(R.id.tv_status_desc);
+        View divider = findViewById(R.id.divider_1);
+        TextView labelTranslations = findViewById(R.id.label_translations);
+        TextView valueTranslations = findViewById(R.id.value_translations);
+        TextView labelTarget = findViewById(R.id.label_target);
+        TextView valueTarget = findViewById(R.id.value_target);
+        TextView labelVersion = findViewById(R.id.label_version);
+        TextView valueVersion = findViewById(R.id.value_version);
+        TextView btnOpen = findViewById(R.id.btn_open_target);
+        TextView btnSettings = findViewById(R.id.btn_settings);
+        View cardTip = findViewById(R.id.card_tip);
+        TextView tipTitle = findViewById(R.id.tv_tip_title);
+        TextView tipBody = findViewById(R.id.tv_tip_body);
+        TextView footer = findViewById(R.id.tv_footer);
+
+        Ui.color(appName, Ui.textPrimary(this));
+        Ui.color(subtitle, Ui.textSecondary(this));
+        cardStatus.setBackground(Ui.card(this));
+        dot.setBackground(Ui.circle(Ui.green(this)));
+        Ui.color(status, Ui.textPrimary(this));
+        badge.setBackground(Ui.pill(this, Ui.greenBg(this)));
+        Ui.color(badge, Ui.greenText(this));
+        Ui.color(statusDesc, Ui.textSecondary(this));
+        divider.setBackgroundColor(Ui.divider(this));
+        Ui.color(labelTranslations, Ui.textSecondary(this));
+        Ui.color(valueTranslations, Ui.textPrimary(this));
+        Ui.color(labelTarget, Ui.textSecondary(this));
+        Ui.color(valueTarget, Ui.textPrimary(this));
+        Ui.color(labelVersion, Ui.textSecondary(this));
+        Ui.color(valueVersion, Ui.textPrimary(this));
+
+        valueVersion.setText("v" + versionName());
+
+        btnOpen.setBackground(Ui.rounded(Ui.accent(this), 16, this));
+        Ui.color(btnOpen, Ui.onAccent(this));
+        btnSettings.setBackground(Ui.outlinedCard(this));
+        Ui.color(btnSettings, Ui.accent(this));
+        cardTip.setBackground(Ui.card(this));
+        Ui.color(tipTitle, Ui.textPrimary(this));
+        Ui.color(tipBody, Ui.textSecondary(this));
+        Ui.color(footer, Ui.textSecondary(this));
+
+        btnOpen.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                Intent launch = getPackageManager().getLaunchIntentForPackage(TARGET_PACKAGE);
+                if (launch == null) {
+                    Toast.makeText(MainActivity.this, R.string.toast_target_missing, Toast.LENGTH_SHORT).show();
+                } else {
+                    launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(launch);
+                }
+            }
+        });
+
+        btnSettings.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                startActivity(new Intent(MainActivity.this, SettingsActivity.class));
+            }
+        });
+    }
+
+    private String versionName() {
+        try {
+            PackageInfo info = getPackageManager().getPackageInfo(getPackageName(), 0);
+            return info.versionName == null ? "1.0" : info.versionName;
+        } catch (Exception e) {
+            return "1.0";
+        }
+    }
+}
