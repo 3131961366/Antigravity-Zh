@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.7.1
+
+- 修复检查更新失败（「检查失败，点击重试」）：GitHub REST API 对共享出口 IP 有 60 次/小时匿名限流，触发 403 后无法检查
+- 改为优先请求 `https://github.com/wangyuting8213/Antigravity-Zh/releases/latest` 的 302 重定向并从 Location 解析版本标签（不消耗 API 配额），API 仅作为回退
+- 版本号 1.7.1 (12)
+
 ## v1.7
 
 - 新增检查更新功能：读取 GitHub 仓库最新 Release（`releases/latest`）的版本号并与当前版本比较
