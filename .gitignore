@@ -33,3 +33,7 @@ termux/
 .DS_Store
 .idea/
 *.iml
+
+# Python
+__pycache__/
+*.pyc
