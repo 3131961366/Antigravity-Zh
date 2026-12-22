@@ -5,7 +5,7 @@
 > English summary: An LSPosed/Xposed module that localizes the Google Antigravity Android app (`com.google.android.apps.antigravity`) into Simplified Chinese by hooking local string resources. It does not modify the Antigravity APK, does not bypass signature checks, and does not collect or upload user data.
 
 - 模块包名：`com.antigravity.zh`
-- 当前版本：1.4（versionCode 4）
+- 当前版本：1.5（versionCode 5）
 - minSdk 26 / targetSdk 34
 - 作用域：`com.google.android.apps.antigravity`
 - 译文条目：1969 条（1949 条 string + 20 条 plurals）
@@ -19,7 +19,11 @@
 
 ## 截图
 
-> 待补充：首页 / 设置 / 关于 三张截图。
+<p align="center">
+  <img src="docs/screenshots/main.png" width="260" alt="首页">
+  <img src="docs/screenshots/settings.png" width="260" alt="设置">
+  <img src="docs/screenshots/about.png" width="260" alt="关于本软件">
+</p>
 
 ## 兼容环境
 
@@ -55,7 +59,7 @@
 
 环境要求：JDK 17、Android SDK（platform android-34、build-tools 35.0.0）、python3、zip/unzip。
 
-一条命令构建（产物 `dist/Antigravity中文化-v1.4.apk`，含自检与签名校验）：
+一条命令构建（产物 `dist/Antigravity中文化-v1.5.apk`，含自检与签名校验）：
 
 ```bash
 export ANDROID_SDK_ROOT="$HOME/Android/Sdk"   # 按本机 SDK 位置调整
@@ -91,7 +95,7 @@ build.sh                     一键构建 + 自检
 
 ## 翻译数据与贡献指南
 
-- 译文源文件：`tools/translations.tsv`（字段：资源 ID、资源名、英文、中文；原始载荷只有资源 ID 与中文，资源名/英文两列待补）
+- 译文源文件：`tools/translations.tsv`（字段：资源 ID、资源名、英文、中文；资源名与英文由原版 APK 的 `aapt2 dump resources` 生成，仅作参考，不参与打包）
 - 原始载荷：`tools/translations_payload.json`
 - 修改译文后重新生成资产并校验条数：
 
@@ -104,9 +108,13 @@ python3 tools/build_translations.py --check  # 校验源文件与资产一致（
 
 ## 已知限制
 
-- 只覆盖本地资源字符串，不翻译 AI 回复、网页或服务端内容
-- 目标 App 大版本更新后资源 ID 可能变化，需要重新抓取核对
-- 其他限制：待确认
+- 只覆盖应用本地 `Resources` 字符串，不翻译 AI 回复、网页内容或服务端动态下发的文案
+- 仅提供简体中文；不含繁体中文、英文切换或模块内语言选项
+- 目标 App 大版本更新后资源 ID 可能变化或新增条目，需要重新抓取原版资源核对并补充译文
+- 复数（plurals）条目在中文下统一使用一条中文文案，不区分数量形式
+- 仅支持 LSPosed/Xposed 环境（Android 8.0+），未 Root 或未安装 LSPosed 的设备无法使用
+- 首次启用或更新模块后需重启（或强制停止并重新打开）Antigravity 才会生效
+- 修改模块签名密钥会导致旧版本无法覆盖升级，需先卸载旧版
 
 ## 更新日志
 
