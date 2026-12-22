@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Antigravity 中文化</string>
+    <string name="app_subtitle">Xposed 模块 · 简体中文界面</string>
+    <string name="title_settings">设置</string>
+    <string name="title_about">关于本软件</string>
+    <string name="status_ready">模块已安装</string>
+    <string name="status_badge">LSPosed</string>
+    <string name="status_desc">在 LSPosed 中启用并重启后生效</string>
+    <string name="label_translations">已翻译条目</string>
+    <string name="value_translations">1,969 条</string>
+    <string name="label_target">目标应用</string>
+    <string name="value_target">Antigravity</string>
+    <string name="label_version">模块版本</string>
+    <string name="btn_open_target">打开 Antigravity</string>
+    <string name="btn_settings">模块设置</string>
+    <string name="tip_title">使用提示</string>
+    <string name="tip_body">1. 在 LSPosed 管理器中启用「Antigravity 中文化」\n2. 作用域勾选 com.google.android.apps.antigravity\n3. 重启手机后打开 Antigravity，界面即为简体中文</string>
+    <string name="footer_sign">酷安@茶凉酒寒cc &amp; Eta（AI 助手） · © 2026</string>
+    <string name="section_about">关于</string>
+    <string name="section_translate">翻译</string>
+    <string name="row_about_title">关于本软件</string>
+    <string name="row_about_sub">版本信息与作者署名</string>
+    <string name="row_scope_title">作用域</string>
+    <string name="row_scope_sub">com.google.android.apps.antigravity</string>
+    <string name="row_mode_title">翻译方式</string>
+    <string name="row_mode_sub">资源 Hook（Resources 字符串）</string>
+    <string name="row_count_title">翻译条目</string>
+    <string name="row_count_sub">1,969 条（含 20 条复数规则）</string>
+    <string name="chevron">›</string>
+    <string name="back">←</string>
+    <string name="version_format">版本 %1$s</string>
+    <string name="about_card_title">作者署名</string>
+    <string name="credit_author_label">制作</string>
+    <string name="credit_author_value">酷安@茶凉酒寒cc</string>
+    <string name="credit_ai_label">AI 助手</string>
+    <string name="credit_ai_value">Eta（AI 助手）</string>
+    <string name="credit_copyright_label">版权</string>
+    <string name="credit_copyright_value">© 2026 酷安@茶凉酒寒cc</string>
+    <string name="about_desc_title">关于本模块</string>
+    <string name="about_desc_body">本模块基于 Xposed API，为 Antigravity 提供简体中文界面资源覆盖，共 1,969 条翻译。</string>
+    <string name="about_desc_privacy">仅在本机运行，不收集、不上传任何个人数据；翻译仅覆盖应用本地界面字符串，不包含 AI 回复与网页内容。</string>
+    <string name="about_footer">由 酷安@茶凉酒寒cc 与 Eta（AI 助手）共同制作</string>
+    <string name="toast_target_missing">未找到 Antigravity 应用</string>
+    <string name="settings_footer">Antigravity 中文化 · 酷安@茶凉酒寒cc &amp; Eta（AI 助手）</string>
+    <string name="icon_desc">Antigravity 中文化图标</string>
+</resources>
