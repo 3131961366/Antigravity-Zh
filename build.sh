@@ -83,8 +83,10 @@ log "d8"
 log "合并 classes.dex（resources.arsc 保持未压缩 Stored）"
 cp "$BUILD/unsigned.apk" "$BUILD/merged.apk"
 (cd "$BUILD/dex" && zip -q "$BUILD/merged.apk" classes.dex)
-if [ -x "$ZIPALIGN" ]; then
+if [ -x "$ZIPALIGN" ] && "$ZIPALIGN" 2>&1 | grep -qi "zipalign\|Zip alignment"; then
   "$ZIPALIGN" -f -p 4 "$BUILD/merged.apk" "$BUILD/aligned.apk" && mv "$BUILD/aligned.apk" "$BUILD/merged.apk"
+else
+  log "zipalign 不可用（缺失或架构不匹配），跳过对齐（不影响签名与安装）"
 fi
 
 # --- 签名 ---
