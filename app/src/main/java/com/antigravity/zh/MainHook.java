@@ -1,9 +1,12 @@
 package com.antigravity.zh;
 
 import android.app.Application;
+import android.content.BroadcastReceiver;
 import android.content.Context;
+import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
+import android.os.Bundle;
 import android.os.LocaleList;
 
 import java.io.ByteArrayInputStream;
@@ -31,17 +34,41 @@ import de.robv.android.xposed.callbacks.XC_LoadPackage;
  *
  * 译文数据不在源码中内嵌，而是随模块 APK 以 assets/translations.bin.gz 发布，
  * 由 tools/build_translations.py 从 tools/translations.tsv 生成。
- * 二进制格式（大端）：int 条数，随后每条 int 资源ID + unsigned short 字节长度 + UTF-8 文本。
+ * 二进制格式 v2（大端）：MAGIC、int 条数，随后每条 int 资源ID + u16 名称长度 + 名称 + u16 译文长度 + 译文；
+ * 同时兼容 v1（首 int 为条数，仅资源ID + u16 长度 + 译文）。
+ *
+ * 查找策略：优先按资源名匹配（跨版本兼容，资源 ID 变化仍能命中），
+ * 并校验 ID 对应资源名是否一致，避免 ID 复用导致错译；取不到资源名时退回按 ID。
  */
 public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static final String TAG = "AntigravityZh";
     private static final String TARGET_PACKAGE = "com.google.android.apps.antigravity";
     private static final String ASSET_PATH = "assets/translations.bin.gz";
+    private static final int MAGIC_V2 = 0x415A3201;
+
+    private static final String MODULE_PACKAGE = "com.antigravity.zh";
+    private static final String ACTION_QUERY_PREFS = "com.antigravity.zh.QUERY_PREFS";
+    private static final String EXTRA_ENABLED = "translate_enabled";
+    private static final String EXTRA_ONLY_SUPPORTED = "only_supported";
 
     private static volatile String modulePath;
-    private static volatile Map<Integer, String> ZH;
+    private static volatile Map<Integer, Entry> BY_ID;
+    private static volatile Map<String, String> BY_NAME;
+    private static final HashMap<Integer, String> RESOLVED = new HashMap<>();
     private static final Object LOCK = new Object();
     private static boolean versionChecked = false;
+    /** false 表示按设置跳过翻译（如仅已适配版本生效且当前版本未适配）。 */
+    private static volatile boolean GATE_OPEN = true;
+
+    private static final class Entry {
+        final String name;
+        final String zh;
+
+        Entry(String name, String zh) {
+            this.name = name;
+            this.zh = zh;
+        }
+    }
 
     @Override
     public void initZygote(StartupParam startupParam) {
@@ -53,17 +80,18 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     public void handleLoadPackage(XC_LoadPackage.LoadPackageParam lpparam) throws Throwable {
         if (!TARGET_PACKAGE.equals(lpparam.packageName)) return;
         try {
-            Map<Integer, String> map = getTranslations();
+            Map<Integer, Entry> map = getTranslations();
             hook(lpparam.classLoader);
-            hookVersionCheck(lpparam.classLoader);
-            XposedBridge.log(TAG + ": hooks installed, entries=" + map.size());
+            hookAppStart(lpparam.classLoader);
+            XposedBridge.log(TAG + ": hooks installed, entries=" + map.size()
+                    + ", named=" + BY_NAME.size());
         } catch (Throwable t) {
             XposedBridge.log(TAG + ": failed to install hooks");
             XposedBridge.log(t);
         }
     }
 
-    private static void hookVersionCheck(ClassLoader classLoader) {
+    private static void hookAppStart(ClassLoader classLoader) {
         try {
             XposedHelpers.findAndHookMethod(Application.class, "onCreate", new XC_MethodHook() {
                 @Override
@@ -71,23 +99,58 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
                     if (versionChecked) return;
                     versionChecked = true;
                     try {
-                        Context ctx = (Context) param.thisObject;
-                        TargetCompat.Info info = TargetCompat.check(ctx);
-                        if (info.state == TargetCompat.STATE_SUPPORTED) {
-                            XposedBridge.log(TAG + ": target version supported: "
-                                    + info.installedVersionName + " (" + info.installedVersionCode + ")");
-                        } else if (info.state == TargetCompat.STATE_UNSUPPORTED) {
-                            XposedBridge.log(TAG + ": WARNING target version unsupported: installed="
-                                    + info.installedVersionName + " (" + info.installedVersionCode
-                                    + "), supported=" + info.supportedVersionName
-                                    + " (" + info.supportedVersionCode + ")");
-                        }
-                    } catch (Throwable ignored) {
+                        if (!(param.thisObject instanceof Context)) return;
+                        final Context ctx = (Context) param.thisObject;
+                        // 通过有序广播向模块查询设置（跨进程、不受包可见性限制）
+                        Intent q = new Intent(ACTION_QUERY_PREFS);
+                        q.setPackage(MODULE_PACKAGE);
+                        q.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+                        ctx.sendOrderedBroadcast(q, null, new BroadcastReceiver() {
+                            @Override
+                            public void onReceive(Context c, Intent intent) {
+                                try {
+                                    Bundle b = getResultExtras(false);
+                                    boolean enabled = b == null || b.getBoolean(EXTRA_ENABLED, true);
+                                    boolean onlySupported = b != null
+                                            && b.getBoolean(EXTRA_ONLY_SUPPORTED, false);
+                                    XposedBridge.log(TAG + ": prefs enabled=" + enabled
+                                            + ", onlySupported=" + onlySupported
+                                            + (b == null ? " (no result, defaults)" : ""));
+                                    applySettings(ctx, enabled, onlySupported);
+                                } catch (Throwable t) {
+                                    XposedBridge.log(TAG + ": prefs result error: " + t);
+                                }
+                            }
+                        }, null, 0, null, null);
+                    } catch (Throwable t) {
+                        XposedBridge.log(TAG + ": app start hook error: " + t);
                     }
                 }
             });
         } catch (Throwable t) {
-            XposedBridge.log(TAG + ": version check hook failed: " + t);
+            XposedBridge.log(TAG + ": app start hook failed: " + t);
+        }
+    }
+
+    private static void applySettings(Context ctx, boolean enabled, boolean onlySupported) {
+        if (!enabled) {
+            GATE_OPEN = false;
+            XposedBridge.log(TAG + ": translation disabled by settings");
+            return;
+        }
+        TargetCompat.Info info = TargetCompat.check(ctx);
+        if (info.state == TargetCompat.STATE_SUPPORTED) {
+            XposedBridge.log(TAG + ": target version supported: "
+                    + info.installedVersionName + " (" + info.installedVersionCode + ")");
+        } else if (info.state == TargetCompat.STATE_UNSUPPORTED) {
+            XposedBridge.log(TAG + ": WARNING target version unsupported: installed="
+                    + info.installedVersionName + " (" + info.installedVersionCode
+                    + "), supported=" + info.supportedVersionName
+                    + " (" + info.supportedVersionCode + ")");
+            if (onlySupported) {
+                GATE_OPEN = false;
+                XposedBridge.log(TAG + ": translation skipped (only-supported mode)");
+            }
         }
     }
 
@@ -106,11 +169,11 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         return path;
     }
 
-    private static Map<Integer, String> getTranslations() throws Exception {
-        Map<Integer, String> m = ZH;
+    private static Map<Integer, Entry> getTranslations() throws Exception {
+        Map<Integer, Entry> m = BY_ID;
         if (m != null) return m;
         synchronized (LOCK) {
-            m = ZH;
+            m = BY_ID;
             if (m != null) return m;
             String apk = resolveModulePath();
             if (apk == null) throw new IllegalStateException("module APK path unknown");
@@ -136,24 +199,81 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             while ((n = in.read(buf)) > 0) raw.write(buf, 0, n);
             in.close();
             DataInputStream dis = new DataInputStream(new ByteArrayInputStream(raw.toByteArray()));
-            int count = dis.readInt();
-            HashMap<Integer, String> map = new HashMap<>(count * 2);
-            for (int i = 0; i < count; i++) {
-                int id = dis.readInt();
-                int len = dis.readUnsignedShort();
-                byte[] str = new byte[len];
-                dis.readFully(str);
-                map.put(id, new String(str, "UTF-8"));
+            int first = dis.readInt();
+            HashMap<Integer, Entry> byId = new HashMap<>();
+            HashMap<String, String> byName = new HashMap<>();
+            if (first == MAGIC_V2) {
+                int count = dis.readInt();
+                for (int i = 0; i < count; i++) {
+                    int id = dis.readInt();
+                    int nlen = dis.readUnsignedShort();
+                    byte[] nb = new byte[nlen];
+                    dis.readFully(nb);
+                    String name = new String(nb, "UTF-8");
+                    int zlen = dis.readUnsignedShort();
+                    byte[] zb = new byte[zlen];
+                    dis.readFully(zb);
+                    String zh = new String(zb, "UTF-8");
+                    byId.put(id, new Entry(name, zh));
+                    if (!name.isEmpty()) byName.put(name, zh);
+                }
+            } else {
+                // v1 兼容：首 int 即条数，无资源名
+                int count = first;
+                for (int i = 0; i < count; i++) {
+                    int id = dis.readInt();
+                    int len = dis.readUnsignedShort();
+                    byte[] str = new byte[len];
+                    dis.readFully(str);
+                    byId.put(id, new Entry("", new String(str, "UTF-8")));
+                }
             }
             dis.close();
-            ZH = map;
-            return map;
+            BY_NAME = byName;
+            BY_ID = byId;
+            return byId;
         }
     }
 
-    private static String lookup(int id) {
-        Map<Integer, String> m = ZH;
-        return m == null ? null : m.get(id);
+    private static String lookup(Resources res, int id) {
+        if (!GATE_OPEN) return null;
+        Map<Integer, Entry> byId = BY_ID;
+        Map<String, String> byName = BY_NAME;
+        if (byId == null) return null;
+        synchronized (RESOLVED) {
+            String cached = RESOLVED.get(id);
+            if (cached != null) return cached.isEmpty() ? null : cached;
+        }
+        Entry e = byId.get(id);
+        String actualName = shortName(res, id);
+        String out = null;
+        if (actualName != null) {
+            if (e != null && actualName.equals(e.name)) {
+                out = e.zh;
+            }
+            if (out == null && byName != null) {
+                out = byName.get(actualName);
+            }
+        } else if (e != null) {
+            // 无法获取资源名时退回按 ID（仅当该条带资源名或旧版 v1 数据）
+            out = e.zh;
+        }
+        synchronized (RESOLVED) {
+            RESOLVED.put(id, out == null ? "" : out);
+        }
+        return out;
+    }
+
+    private static String shortName(Resources res, int id) {
+        if (res == null) return null;
+        try {
+            String full = res.getResourceName(id);
+            if (full == null) return null;
+            int slash = full.lastIndexOf('/');
+            return slash >= 0 ? full.substring(slash + 1) : full;
+        } catch (Throwable t) {
+            return null;
+        }
     }
 
     private static String formatSafely(Resources res, String pattern, Object[] args) {
@@ -177,7 +297,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         XposedHelpers.findAndHookMethod(Resources.class, "getString", int.class, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                String v = lookup((Integer) param.args[0]);
+                String v = lookup((Resources) param.thisObject, (Integer) param.args[0]);
                 if (v != null) param.setResult(v);
             }
         });
@@ -185,9 +305,10 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         XposedHelpers.findAndHookMethod(Resources.class, "getString", int.class, Object[].class, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                String pat = lookup((Integer) param.args[0]);
+                Resources res = (Resources) param.thisObject;
+                String pat = lookup(res, (Integer) param.args[0]);
                 if (pat != null) {
-                    String out = formatSafely((Resources) param.thisObject, pat, (Object[]) param.args[1]);
+                    String out = formatSafely(res, pat, (Object[]) param.args[1]);
                     if (out != null) param.setResult(out);
                 }
             }
@@ -196,7 +317,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         XposedHelpers.findAndHookMethod(Resources.class, "getText", int.class, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                String v = lookup((Integer) param.args[0]);
+                String v = lookup((Resources) param.thisObject, (Integer) param.args[0]);
                 if (v != null) param.setResult(v);
             }
         });
@@ -204,7 +325,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         XposedHelpers.findAndHookMethod(Resources.class, "getText", int.class, CharSequence.class, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                String v = lookup((Integer) param.args[0]);
+                String v = lookup((Resources) param.thisObject, (Integer) param.args[0]);
                 if (v != null) param.setResult(v);
             }
         });
@@ -212,7 +333,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         XposedHelpers.findAndHookMethod(Resources.class, "getQuantityText", int.class, int.class, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                String v = lookup((Integer) param.args[0]);
+                String v = lookup((Resources) param.thisObject, (Integer) param.args[0]);
                 if (v != null) param.setResult(v);
             }
         });
@@ -220,7 +341,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         XposedHelpers.findAndHookMethod(Resources.class, "getQuantityString", int.class, int.class, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                String v = lookup((Integer) param.args[0]);
+                String v = lookup((Resources) param.thisObject, (Integer) param.args[0]);
                 if (v != null) param.setResult(v);
             }
         });
@@ -228,9 +349,10 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         XposedHelpers.findAndHookMethod(Resources.class, "getQuantityString", int.class, int.class, Object[].class, new XC_MethodHook() {
             @Override
             protected void beforeHookedMethod(MethodHookParam param) {
-                String pat = lookup((Integer) param.args[0]);
+                Resources res = (Resources) param.thisObject;
+                String pat = lookup(res, (Integer) param.args[0]);
                 if (pat != null) {
-                    String out = formatSafely((Resources) param.thisObject, pat, (Object[]) param.args[2]);
+                    String out = formatSafely(res, pat, (Object[]) param.args[2]);
                     if (out != null) param.setResult(out);
                 }
             }

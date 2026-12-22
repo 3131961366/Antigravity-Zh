@@ -2,6 +2,7 @@ package com.antigravity.zh;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageInfo;
 import android.net.Uri;
 import android.os.Bundle;
@@ -13,6 +14,9 @@ public class MainActivity extends Activity {
     private static final String TARGET_PACKAGE = "com.google.android.apps.antigravity";
 
     private TextView updateBanner;
+    private TextView statusView;
+    private TextView statusDescView;
+    private View statusDot;
     private TextView compatValue;
     private TextView compatWarning;
     private String latestReleaseUrl = UpdateChecker.RELEASES_LATEST_URL;
@@ -30,9 +34,12 @@ public class MainActivity extends Activity {
         TextView subtitle = findViewById(R.id.tv_subtitle);
         View cardStatus = findViewById(R.id.card_status);
         View dot = findViewById(R.id.dot_status);
-        TextView status = findViewById(R.id.tv_status);
+        statusView = findViewById(R.id.tv_status);
         TextView badge = findViewById(R.id.tv_badge);
-        TextView statusDesc = findViewById(R.id.tv_status_desc);
+        statusDescView = findViewById(R.id.tv_status_desc);
+        statusDot = findViewById(R.id.dot_status);
+        TextView status = statusView;
+        TextView statusDesc = statusDescView;
         View divider = findViewById(R.id.divider_1);
         TextView labelTranslations = findViewById(R.id.label_translations);
         TextView valueTranslations = findViewById(R.id.value_translations);
@@ -117,8 +124,35 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        refreshStatus();
         refreshCompat();
         checkUpdateSilently();
+    }
+
+    private void refreshStatus() {
+        if (statusView == null) return;
+        boolean enabled = true;
+        boolean onlySupported = false;
+        try {
+            SharedPreferences sp = getSharedPreferences(SettingsActivity.PREFS_NAME, MODE_PRIVATE);
+            enabled = sp.getBoolean(SettingsActivity.KEY_ENABLED, true);
+            onlySupported = sp.getBoolean(SettingsActivity.KEY_ONLY_SUPPORTED, false);
+        } catch (Throwable ignored) {
+        }
+        TargetCompat.Info info = TargetCompat.check(this);
+        if (!enabled) {
+            statusView.setText(R.string.status_disabled);
+            if (statusDescView != null) statusDescView.setText(R.string.status_disabled_desc);
+            if (statusDot != null) statusDot.setBackground(Ui.circle(Ui.textSecondary(this)));
+        } else if (onlySupported && info.state == TargetCompat.STATE_UNSUPPORTED) {
+            statusView.setText(R.string.status_paused);
+            if (statusDescView != null) statusDescView.setText(R.string.status_paused_desc);
+            if (statusDot != null) statusDot.setBackground(Ui.circle(Ui.warnText(this)));
+        } else {
+            statusView.setText(R.string.status_ready);
+            if (statusDescView != null) statusDescView.setText(R.string.status_desc);
+            if (statusDot != null) statusDot.setBackground(Ui.circle(Ui.green(this)));
+        }
     }
 
     private void refreshCompat() {

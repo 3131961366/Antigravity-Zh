@@ -37,3 +37,6 @@ termux/
 # Python
 __pycache__/
 *.pyc
+
+# Compiled xposed stub classes (build intermediate)
+xposed_stub_classes/

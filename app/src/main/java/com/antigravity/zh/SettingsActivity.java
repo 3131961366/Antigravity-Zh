@@ -2,19 +2,31 @@ package com.antigravity.zh;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import java.io.File;
 import android.widget.TextView;
 import android.widget.Toast;
 
 public class SettingsActivity extends Activity {
+    static final String PREFS_NAME = "settings";
+    static final String KEY_ENABLED = "translate_enabled";
+    static final String KEY_ONLY_SUPPORTED = "only_supported";
+
     private TextView updateSub;
     private TextView updateState;
     private String latestReleaseUrl = UpdateChecker.RELEASES_LATEST_URL;
     private boolean checkingUpdate = false;
     private boolean updateAvailable = false;
     private TextView compatSub;
+    private TextView translateSwitchSub;
+    private TextView translateSwitchState;
+    private TextView onlySupportedSub;
+    private TextView onlySupportedState;
+    private SharedPreferences prefs;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -46,6 +58,16 @@ public class SettingsActivity extends Activity {
         TextView scopeSub = findViewById(R.id.tv_scope_sub);
         TextView sectionTranslate = findViewById(R.id.label_section_translate);
         View cardTranslate = findViewById(R.id.card_translate);
+        View rowTranslateSwitch = findViewById(R.id.row_translate_switch);
+        TextView translateSwitchTitle = findViewById(R.id.tv_translate_switch_title);
+        translateSwitchSub = findViewById(R.id.tv_translate_switch_sub);
+        translateSwitchState = findViewById(R.id.tv_translate_switch_state);
+        View dividerTranslateSwitch = findViewById(R.id.divider_translate_switch);
+        View rowOnlySupported = findViewById(R.id.row_only_supported);
+        TextView onlySupportedTitle = findViewById(R.id.tv_only_supported_title);
+        onlySupportedSub = findViewById(R.id.tv_only_supported_sub);
+        onlySupportedState = findViewById(R.id.tv_only_supported_state);
+        View dividerOnlySupported = findViewById(R.id.divider_only_supported);
         TextView countTitle = findViewById(R.id.tv_count_title);
         TextView countSub = findViewById(R.id.tv_count_sub);
         View dividerTranslate = findViewById(R.id.divider_translate);
@@ -72,6 +94,14 @@ public class SettingsActivity extends Activity {
         Ui.color(scopeSub, Ui.textSecondary(this));
         Ui.color(sectionTranslate, Ui.textSecondary(this));
         cardTranslate.setBackground(Ui.card(this));
+        Ui.color(translateSwitchTitle, Ui.textPrimary(this));
+        Ui.color(translateSwitchSub, Ui.textSecondary(this));
+        Ui.color(translateSwitchState, Ui.accent(this));
+        dividerTranslateSwitch.setBackgroundColor(Ui.divider(this));
+        Ui.color(onlySupportedTitle, Ui.textPrimary(this));
+        Ui.color(onlySupportedSub, Ui.textSecondary(this));
+        Ui.color(onlySupportedState, Ui.accent(this));
+        dividerOnlySupported.setBackgroundColor(Ui.divider(this));
         Ui.color(countTitle, Ui.textPrimary(this));
         Ui.color(countSub, Ui.textSecondary(this));
         dividerTranslate.setBackgroundColor(Ui.divider(this));
@@ -103,6 +133,67 @@ public class SettingsActivity extends Activity {
             }
         });
         checkForUpdate();
+        prefs = getSharedPreferences(PREFS_NAME, MODE_PRIVATE);
+        rowTranslateSwitch.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean enabled = prefs.getBoolean(KEY_ENABLED, true);
+                prefs.edit().putBoolean(KEY_ENABLED, !enabled).apply();
+                makePrefsReadable();
+                refreshTranslateSettings();
+                Toast.makeText(SettingsActivity.this,
+                        enabled ? R.string.toast_translate_off : R.string.toast_translate_on,
+                        Toast.LENGTH_SHORT).show();
+            }
+        });
+        rowOnlySupported.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                boolean on = prefs.getBoolean(KEY_ONLY_SUPPORTED, false);
+                prefs.edit().putBoolean(KEY_ONLY_SUPPORTED, !on).apply();
+                makePrefsReadable();
+                refreshTranslateSettings();
+            }
+        });
+        refreshTranslateSettings();
+    }
+
+    /** 让 Hook 进程（Antigravity）能读取模块设置 XML。 */
+    private void makePrefsReadable() {
+        try {
+            String dataDir = getApplicationInfo().dataDir;
+            File dir = new File(dataDir, "shared_prefs");
+            File f = new File(dir, PREFS_NAME + ".xml");
+            new File(dataDir).setExecutable(true, false);
+            dir.setExecutable(true, false);
+            dir.setReadable(true, false);
+            f.setReadable(true, false);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void refreshTranslateSettings() {
+        if (prefs == null) return;
+        boolean enabled = prefs.getBoolean(KEY_ENABLED, true);
+        boolean onlySupported = prefs.getBoolean(KEY_ONLY_SUPPORTED, false);
+        if (translateSwitchSub != null) {
+            translateSwitchSub.setText(enabled
+                    ? R.string.row_translate_switch_sub_on : R.string.row_translate_switch_sub_off);
+        }
+        if (translateSwitchState != null) {
+            translateSwitchState.setText(enabled
+                    ? R.string.row_translate_switch_state_on : R.string.row_translate_switch_state_off);
+            translateSwitchState.setTextColor(enabled ? Ui.accent(this) : Ui.textSecondary(this));
+        }
+        if (onlySupportedSub != null) {
+            onlySupportedSub.setText(onlySupported
+                    ? R.string.row_only_supported_sub_on : R.string.row_only_supported_sub_off);
+        }
+        if (onlySupportedState != null) {
+            onlySupportedState.setText(onlySupported
+                    ? R.string.row_only_supported_state_on : R.string.row_only_supported_state_off);
+            onlySupportedState.setTextColor(onlySupported ? Ui.accent(this) : Ui.textSecondary(this));
+        }
     }
 
     private void checkForUpdate() {
@@ -147,6 +238,7 @@ public class SettingsActivity extends Activity {
     protected void onResume() {
         super.onResume();
         refreshCompat();
+        refreshTranslateSettings();
     }
 
     private void refreshCompat() {

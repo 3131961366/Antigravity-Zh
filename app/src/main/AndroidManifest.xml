@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.antigravity.zh"
-    android:versionCode="15"
+    android:versionCode="16"
     android:versionName="1.8-dev">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
@@ -42,5 +42,13 @@
             android:exported="false"
             android:label="@string/title_about"
             android:parentActivityName=".SettingsActivity" />
+
+        <receiver
+            android:name=".ConfigReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.antigravity.zh.QUERY_PREFS" />
+            </intent-filter>
+        </receiver>
     </application>
 </manifest>

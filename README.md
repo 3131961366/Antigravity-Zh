@@ -5,7 +5,7 @@
 > English summary: An LSPosed/Xposed module that localizes the Google Antigravity Android app (`com.google.android.apps.antigravity`) into Simplified Chinese by hooking local string resources. It does not modify the Antigravity APK, does not bypass signature checks, and does not collect or upload user data.
 
 - 模块包名：`com.antigravity.zh`
-- 当前版本：1.8-dev（versionCode 15，开发中）
+- 当前版本：1.8-dev（versionCode 16，开发中）
 - minSdk 26 / targetSdk 34
 - 作用域：`com.google.android.apps.antigravity`
 - 译文条目：1969 条（1949 条 string + 20 条 plurals）
@@ -18,6 +18,8 @@
 - 设置页与关于页，支持浅色 / 深色
 - 检查更新：读取 GitHub 仓库最新 Release 版本并与当前版本比较；设置页「更新」分区可手动检查，首页启动时静默检查并在有新版本时显示提示条，点击跳转 Release 页面
 - 关于页新增「查看源码」卡片入口，点击打开 GitHub 项目地址
+- 译文匹配支持「资源名优先 + 资源 ID 校验」，Antigravity 更新导致资源 ID 变化时仍可按资源名命中（译文资产 v2 含资源名）
+- 设置页「翻译」分区：启用翻译开关、仅适配版本生效开关
 - 兼容性检测：比对当前安装的 Antigravity 版本与模块适配版本（2026.12.18.1048586977 / 1000000144）；首页状态卡与设置页显示检测结果，未适配时给出提示，Hook 日志同时记录版本检查结果
 
 ## 截图

@@ -23,8 +23,8 @@
     <string name="row_about_sub">版本信息与作者署名</string>
     <string name="row_scope_title">作用域</string>
     <string name="row_scope_sub">com.google.android.apps.antigravity</string>
-    <string name="row_mode_title">翻译方式</string>
-    <string name="row_mode_sub">资源 Hook（Resources 字符串）</string>
+    
+    
     <string name="row_count_title">翻译条目</string>
     <string name="row_count_sub">1,969 条（含 20 条复数规则）</string>
     <string name="chevron">›</string>
@@ -70,4 +70,24 @@
     <string name="row_source_title">查看源码</string>
     <string name="row_source_sub">在 GitHub 上查看源码</string>
     <string name="source_icon_desc">在 GitHub 上查看源码</string>
+    <string name="row_translate_switch_title">启用翻译</string>
+    <string name="row_translate_switch_sub_on">已开启：界面显示简体中文</string>
+    <string name="row_translate_switch_sub_off">已关闭：恢复原版英文界面（需重启 Antigravity 生效）</string>
+    <string name="row_translate_switch_state_on">已开启</string>
+    <string name="row_translate_switch_state_off">已关闭</string>
+    <string name="row_only_supported_title">仅适配版本生效</string>
+    <string name="row_only_supported_sub_on">已开启：Antigravity 未适配时暂停翻译，避免显示异常</string>
+    <string name="row_only_supported_sub_off">已关闭：Antigravity 未适配时也会尽力翻译（按资源名匹配）</string>
+    <string name="row_only_supported_state_on">已开启</string>
+    <string name="row_only_supported_state_off">已关闭</string>
+    <string name="row_compat_mode_title">匹配方式</string>
+    <string name="row_compat_mode_sub">资源名优先（跨版本兼容）+ 资源 ID 校验</string>
+    <string name="status_disabled">翻译已关闭</string>
+    <string name="status_disabled_desc">可在模块设置中重新开启</string>
+    <string name="row_mode_title">匹配方式</string>
+    <string name="row_mode_sub">资源名优先（跨版本兼容）+ 资源 ID 校验</string>
+    <string name="toast_translate_off">已关闭翻译，重启 Antigravity 后恢复英文</string>
+    <string name="toast_translate_on">已开启翻译，重启 Antigravity 后生效</string>
+    <string name="status_paused">翻译已暂停</string>
+    <string name="status_paused_desc">当前 Antigravity 版本未适配，且已开启「仅适配版本生效」</string>
 </resources>
