@@ -14,6 +14,7 @@ public class SettingsActivity extends Activity {
     private String latestReleaseUrl = UpdateChecker.RELEASES_LATEST_URL;
     private boolean checkingUpdate = false;
     private boolean updateAvailable = false;
+    private TextView compatSub;
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -38,6 +39,9 @@ public class SettingsActivity extends Activity {
         TextView aboutSub = findViewById(R.id.tv_about_sub);
         TextView aboutChevron = findViewById(R.id.tv_about_chevron);
         View dividerAbout = findViewById(R.id.divider_about);
+        TextView compatTitle = findViewById(R.id.tv_compat_title);
+        compatSub = findViewById(R.id.tv_compat_sub);
+        View dividerCompat = findViewById(R.id.divider_compat);
         TextView scopeTitle = findViewById(R.id.tv_scope_title);
         TextView scopeSub = findViewById(R.id.tv_scope_sub);
         TextView sectionTranslate = findViewById(R.id.label_section_translate);
@@ -62,6 +66,8 @@ public class SettingsActivity extends Activity {
         Ui.color(aboutSub, Ui.textSecondary(this));
         Ui.color(aboutChevron, Ui.textSecondary(this));
         dividerAbout.setBackgroundColor(Ui.divider(this));
+        Ui.color(compatTitle, Ui.textPrimary(this));
+        dividerCompat.setBackgroundColor(Ui.divider(this));
         Ui.color(scopeTitle, Ui.textPrimary(this));
         Ui.color(scopeSub, Ui.textSecondary(this));
         Ui.color(sectionTranslate, Ui.textSecondary(this));
@@ -134,6 +140,29 @@ public class SettingsActivity extends Activity {
             startActivity(view);
         } catch (Throwable t) {
             Toast.makeText(this, R.string.toast_no_browser, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        refreshCompat();
+    }
+
+    private void refreshCompat() {
+        if (compatSub == null) return;
+        TargetCompat.Info info = TargetCompat.check(this);
+        if (info.state == TargetCompat.STATE_SUPPORTED) {
+            compatSub.setText(getString(R.string.row_compat_sub_supported,
+                    info.installedVersionName));
+            compatSub.setTextColor(Ui.textSecondary(this));
+        } else if (info.state == TargetCompat.STATE_UNSUPPORTED) {
+            compatSub.setText(getString(R.string.row_compat_sub_unsupported,
+                    info.installedVersionName, info.supportedVersionName));
+            compatSub.setTextColor(Ui.redText(this));
+        } else {
+            compatSub.setText(R.string.row_compat_sub_not_installed);
+            compatSub.setTextColor(Ui.textSecondary(this));
         }
     }
 }

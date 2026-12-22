@@ -13,6 +13,8 @@ public class MainActivity extends Activity {
     private static final String TARGET_PACKAGE = "com.google.android.apps.antigravity";
 
     private TextView updateBanner;
+    private TextView compatValue;
+    private TextView compatWarning;
     private String latestReleaseUrl = UpdateChecker.RELEASES_LATEST_URL;
 
     @Override
@@ -38,9 +40,12 @@ public class MainActivity extends Activity {
         TextView valueTarget = findViewById(R.id.value_target);
         TextView labelVersion = findViewById(R.id.label_version);
         TextView valueVersion = findViewById(R.id.value_version);
+        TextView labelCompat = findViewById(R.id.label_compat);
+        compatValue = findViewById(R.id.value_compat);
         TextView btnOpen = findViewById(R.id.btn_open_target);
         TextView btnSettings = findViewById(R.id.btn_settings);
         updateBanner = findViewById(R.id.tv_update_banner);
+        compatWarning = findViewById(R.id.tv_compat_warning);
         View cardTip = findViewById(R.id.card_tip);
         TextView tipTitle = findViewById(R.id.tv_tip_title);
         TextView tipBody = findViewById(R.id.tv_tip_body);
@@ -61,6 +66,7 @@ public class MainActivity extends Activity {
         Ui.color(valueTarget, Ui.textPrimary(this));
         Ui.color(labelVersion, Ui.textSecondary(this));
         Ui.color(valueVersion, Ui.textPrimary(this));
+        Ui.color(labelCompat, Ui.textSecondary(this));
 
         valueVersion.setText("v" + versionName());
 
@@ -76,6 +82,8 @@ public class MainActivity extends Activity {
                 openReleasePage(latestReleaseUrl);
             }
         });
+        compatWarning.setBackground(Ui.pill(this, Ui.warnBg(this)));
+        Ui.color(compatWarning, Ui.warnText(this));
         cardTip.setBackground(Ui.card(this));
         Ui.color(tipTitle, Ui.textPrimary(this));
         Ui.color(tipBody, Ui.textSecondary(this));
@@ -109,7 +117,33 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        refreshCompat();
         checkUpdateSilently();
+    }
+
+    private void refreshCompat() {
+        TargetCompat.Info info = TargetCompat.check(this);
+        if (compatValue != null) {
+            if (info.state == TargetCompat.STATE_SUPPORTED) {
+                compatValue.setText(R.string.value_compat_supported);
+                compatValue.setTextColor(Ui.greenText(this));
+            } else if (info.state == TargetCompat.STATE_UNSUPPORTED) {
+                compatValue.setText(R.string.value_compat_unsupported);
+                compatValue.setTextColor(Ui.redText(this));
+            } else {
+                compatValue.setText(R.string.value_compat_not_installed);
+                compatValue.setTextColor(Ui.textSecondary(this));
+            }
+        }
+        if (compatWarning != null) {
+            if (info.state == TargetCompat.STATE_UNSUPPORTED) {
+                compatWarning.setText(getString(R.string.compat_warning_body,
+                        info.installedVersionName, info.supportedVersionName));
+                compatWarning.setVisibility(View.VISIBLE);
+            } else {
+                compatWarning.setVisibility(View.GONE);
+            }
+        }
     }
 
     private void checkUpdateSilently() {

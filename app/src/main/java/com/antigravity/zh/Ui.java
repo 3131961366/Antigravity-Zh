@@ -61,6 +61,18 @@ final class Ui {
         return isNight(c) ? Color.parseColor("#81C995") : Color.parseColor("#137333");
     }
 
+    static int warnBg(Context c) {
+        return isNight(c) ? Color.parseColor("#3A2A12") : Color.parseColor("#FFF4E5");
+    }
+
+    static int warnText(Context c) {
+        return isNight(c) ? Color.parseColor("#FDD663") : Color.parseColor("#8A5300");
+    }
+
+    static int redText(Context c) {
+        return isNight(c) ? Color.parseColor("#F28B82") : Color.parseColor("#C5221F");
+    }
+
     static GradientDrawable rounded(int color, float radiusDp, Context c) {
         GradientDrawable d = new GradientDrawable();
         d.setColor(color);

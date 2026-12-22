@@ -170,6 +170,40 @@
                 android:layout_marginRight="16dp" />
 
             <LinearLayout
+                android:id="@+id/row_compat"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:paddingLeft="16dp"
+                android:paddingRight="16dp"
+                android:paddingTop="14dp"
+                android:paddingBottom="14dp">
+
+                <TextView
+                    android:id="@+id/tv_compat_title"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/row_compat_title"
+                    android:textSize="16sp" />
+
+                <TextView
+                    android:id="@+id/tv_compat_sub"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:lineSpacingMultiplier="1.15"
+                    android:text="@string/row_compat_sub_not_installed"
+                    android:textSize="13sp" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/divider_compat"
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginLeft="16dp"
+                android:layout_marginRight="16dp" />
+
+            <LinearLayout
                 android:id="@+id/row_scope"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

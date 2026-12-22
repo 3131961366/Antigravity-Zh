@@ -1,5 +1,7 @@
 package com.antigravity.zh;
 
+import android.app.Application;
+import android.content.Context;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.LocaleList;
@@ -39,6 +41,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static volatile String modulePath;
     private static volatile Map<Integer, String> ZH;
     private static final Object LOCK = new Object();
+    private static boolean versionChecked = false;
 
     @Override
     public void initZygote(StartupParam startupParam) {
@@ -52,10 +55,39 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         try {
             Map<Integer, String> map = getTranslations();
             hook(lpparam.classLoader);
+            hookVersionCheck(lpparam.classLoader);
             XposedBridge.log(TAG + ": hooks installed, entries=" + map.size());
         } catch (Throwable t) {
             XposedBridge.log(TAG + ": failed to install hooks");
             XposedBridge.log(t);
+        }
+    }
+
+    private static void hookVersionCheck(ClassLoader classLoader) {
+        try {
+            XposedHelpers.findAndHookMethod(Application.class, "onCreate", new XC_MethodHook() {
+                @Override
+                protected void afterHookedMethod(MethodHookParam param) {
+                    if (versionChecked) return;
+                    versionChecked = true;
+                    try {
+                        Context ctx = (Context) param.thisObject;
+                        TargetCompat.Info info = TargetCompat.check(ctx);
+                        if (info.state == TargetCompat.STATE_SUPPORTED) {
+                            XposedBridge.log(TAG + ": target version supported: "
+                                    + info.installedVersionName + " (" + info.installedVersionCode + ")");
+                        } else if (info.state == TargetCompat.STATE_UNSUPPORTED) {
+                            XposedBridge.log(TAG + ": WARNING target version unsupported: installed="
+                                    + info.installedVersionName + " (" + info.installedVersionCode
+                                    + "), supported=" + info.supportedVersionName
+                                    + " (" + info.supportedVersionCode + ")");
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                }
+            });
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + ": version check hook failed: " + t);
         }
     }
 
