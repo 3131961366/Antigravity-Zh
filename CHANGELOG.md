@@ -14,7 +14,9 @@
 - 新增 Xposed API 桩：XSharedPreferences、AndroidAppHelper（编译期）
 - 新增未翻译词条检测：Hook 记录目标应用未命中译文的资源名（仅统计 com.google.android.apps.antigravity 自身资源，过滤库前缀）；打开模块设置时通过有序广播向 Antigravity 进程拉取并合并保存；设置页「翻译」分区新增「未翻译词条」行，显示条数与目标版本，点击复制列表、长按清空
 - 关于本软件页新增「复制诊断信息」入口：一键复制模块版本、Antigravity 版本、兼容性状态、设备/系统与未翻译条数
-- 版本号 1.8-dev (17)（开发版，暂不发布）
+- 主题细节：Android 12+ 跟随 Material You 动态取色（读取系统壁纸调色板 system_accent1 / system_neutral1 / system_neutral2，用于页面背景、卡片、主/次文字、强调色、状态栏与导航栏；取色失败或 Android 11 及以下回退原固定配色）
+- 字号全部使用 sp，跟随系统字体大小设置（已实测 0.9 / 1.3 字体缩放均正常，布局不截断）
+- 版本号 1.8-dev (18)（开发版，暂不发布）
 
 ## v1.7.1
 

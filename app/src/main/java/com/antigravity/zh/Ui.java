@@ -3,8 +3,10 @@ package com.antigravity.zh;
 import android.app.Activity;
 import android.content.Context;
 import android.content.res.Configuration;
+import android.content.res.Resources;
 import android.graphics.Color;
 import android.graphics.drawable.GradientDrawable;
+import android.os.Build;
 import android.view.View;
 import android.view.Window;
 import android.widget.TextView;
@@ -21,32 +23,65 @@ final class Ui {
         return Math.round(v * c.getResources().getDisplayMetrics().density);
     }
 
+    // ---------- Material You 动态取色（Android 12+ 读取系统壁纸调色板，失败或低版本回退固定配色） ----------
+
+    private static boolean dynamicSupported() {
+        return Build.VERSION.SDK_INT >= 31;
+    }
+
+    private static Integer sysColor(String name) {
+        if (!dynamicSupported()) return null;
+        try {
+            Resources sys = Resources.getSystem();
+            int id = sys.getIdentifier(name, "color", "android");
+            if (id == 0) return null;
+            return sys.getColor(id, null);
+        } catch (Throwable t) {
+            return null;
+        }
+    }
+
+    private static int pick(Context c, String darkName, int darkFallback,
+                            String lightName, int lightFallback) {
+        boolean night = isNight(c);
+        Integer v = sysColor(night ? darkName : lightName);
+        if (v != null) return v;
+        return night ? darkFallback : lightFallback;
+    }
+
     static int pageBg(Context c) {
-        return isNight(c) ? Color.parseColor("#0F1115") : Color.parseColor("#F4F5F7");
+        return pick(c, "system_neutral1_900", Color.parseColor("#0F1115"),
+                "system_neutral1_50", Color.parseColor("#F4F5F7"));
     }
 
     static int cardBg(Context c) {
-        return isNight(c) ? Color.parseColor("#1B1E24") : Color.parseColor("#FFFFFF");
+        return pick(c, "system_neutral1_800", Color.parseColor("#1B1E24"),
+                "system_neutral1_0", Color.parseColor("#FFFFFF"));
     }
 
     static int textPrimary(Context c) {
-        return isNight(c) ? Color.parseColor("#F3F4F6") : Color.parseColor("#1F2328");
+        return pick(c, "system_neutral1_100", Color.parseColor("#F3F4F6"),
+                "system_neutral1_900", Color.parseColor("#1F2328"));
     }
 
     static int textSecondary(Context c) {
-        return isNight(c) ? Color.parseColor("#9AA1AC") : Color.parseColor("#6B7280");
+        return pick(c, "system_neutral2_300", Color.parseColor("#9AA1AC"),
+                "system_neutral2_600", Color.parseColor("#6B7280"));
     }
 
     static int accent(Context c) {
-        return isNight(c) ? Color.parseColor("#8AB4F8") : Color.parseColor("#1A73E8");
+        return pick(c, "system_accent1_200", Color.parseColor("#8AB4F8"),
+                "system_accent1_600", Color.parseColor("#1A73E8"));
     }
 
     static int onAccent(Context c) {
-        return isNight(c) ? Color.parseColor("#0B1220") : Color.parseColor("#FFFFFF");
+        return pick(c, "system_accent1_900", Color.parseColor("#0B1220"),
+                "system_accent1_0", Color.parseColor("#FFFFFF"));
     }
 
     static int divider(Context c) {
-        return isNight(c) ? Color.parseColor("#2A2F38") : Color.parseColor("#E5E7EB");
+        return pick(c, "system_neutral1_700", Color.parseColor("#2A2F38"),
+                "system_neutral1_100", Color.parseColor("#E5E7EB"));
     }
 
     static int green(Context c) {
