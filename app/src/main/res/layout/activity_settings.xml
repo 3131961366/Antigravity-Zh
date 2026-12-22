@@ -282,14 +282,13 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tv_translate_switch_state"
+                <Switch
+                    android:id="@+id/sw_translate_enabled"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="10dp"
-                    android:text="@string/row_translate_switch_state_on"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:clickable="false"
+                    android:focusable="false" />
             </LinearLayout>
 
             <View
@@ -334,14 +333,13 @@
                         android:textSize="13sp" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/tv_only_supported_state"
+                <Switch
+                    android:id="@+id/sw_only_supported"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginLeft="10dp"
-                    android:text="@string/row_only_supported_state_off"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    android:clickable="false"
+                    android:focusable="false" />
             </LinearLayout>
 
             <View

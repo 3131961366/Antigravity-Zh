@@ -7,6 +7,7 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
@@ -15,6 +16,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.Set;
+import android.widget.Switch;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -30,9 +32,9 @@ public class SettingsActivity extends Activity {
     private boolean updateAvailable = false;
     private TextView compatSub;
     private TextView translateSwitchSub;
-    private TextView translateSwitchState;
+    private Switch translateSwitch;
     private TextView onlySupportedSub;
-    private TextView onlySupportedState;
+    private Switch onlySupportedSwitch;
     private TextView missedSub;
     private TextView missedState;
     private SharedPreferences prefs;
@@ -71,12 +73,12 @@ public class SettingsActivity extends Activity {
         View rowTranslateSwitch = findViewById(R.id.row_translate_switch);
         TextView translateSwitchTitle = findViewById(R.id.tv_translate_switch_title);
         translateSwitchSub = findViewById(R.id.tv_translate_switch_sub);
-        translateSwitchState = findViewById(R.id.tv_translate_switch_state);
+        translateSwitch = findViewById(R.id.sw_translate_enabled);
         View dividerTranslateSwitch = findViewById(R.id.divider_translate_switch);
         View rowOnlySupported = findViewById(R.id.row_only_supported);
         TextView onlySupportedTitle = findViewById(R.id.tv_only_supported_title);
         onlySupportedSub = findViewById(R.id.tv_only_supported_sub);
-        onlySupportedState = findViewById(R.id.tv_only_supported_state);
+        onlySupportedSwitch = findViewById(R.id.sw_only_supported);
         View dividerOnlySupported = findViewById(R.id.divider_only_supported);
         View rowMissed = findViewById(R.id.row_missed);
         TextView missedTitle = findViewById(R.id.tv_missed_title);
@@ -111,11 +113,11 @@ public class SettingsActivity extends Activity {
         cardTranslate.setBackground(Ui.card(this));
         Ui.color(translateSwitchTitle, Ui.textPrimary(this));
         Ui.color(translateSwitchSub, Ui.textSecondary(this));
-        Ui.color(translateSwitchState, Ui.accent(this));
         dividerTranslateSwitch.setBackgroundColor(Ui.divider(this));
         Ui.color(onlySupportedTitle, Ui.textPrimary(this));
         Ui.color(onlySupportedSub, Ui.textSecondary(this));
-        Ui.color(onlySupportedState, Ui.accent(this));
+        tintSwitch(translateSwitch);
+        tintSwitch(onlySupportedSwitch);
         dividerOnlySupported.setBackgroundColor(Ui.divider(this));
         Ui.color(missedTitle, Ui.textPrimary(this));
         Ui.color(missedSub, Ui.textSecondary(this));
@@ -284,6 +286,20 @@ public class SettingsActivity extends Activity {
         }
     }
 
+    private void tintSwitch(Switch sw) {
+        if (sw == null) return;
+        int accent = Ui.accent(this);
+        int trackOn = (accent & 0x00FFFFFF) | 0x80000000; // 50% 透明度
+        int trackOff = Ui.divider(this);
+        int thumbOff = Ui.textSecondary(this);
+        int[][] states = new int[][]{
+                new int[]{android.R.attr.state_checked},
+                new int[]{}
+        };
+        sw.setThumbTintList(new ColorStateList(states, new int[]{accent, thumbOff}));
+        sw.setTrackTintList(new ColorStateList(states, new int[]{trackOn, trackOff}));
+    }
+
     private void refreshTranslateSettings() {
         if (prefs == null) return;
         boolean enabled = prefs.getBoolean(KEY_ENABLED, true);
@@ -292,19 +308,15 @@ public class SettingsActivity extends Activity {
             translateSwitchSub.setText(enabled
                     ? R.string.row_translate_switch_sub_on : R.string.row_translate_switch_sub_off);
         }
-        if (translateSwitchState != null) {
-            translateSwitchState.setText(enabled
-                    ? R.string.row_translate_switch_state_on : R.string.row_translate_switch_state_off);
-            translateSwitchState.setTextColor(enabled ? Ui.accent(this) : Ui.textSecondary(this));
+        if (translateSwitch != null) {
+            translateSwitch.setChecked(enabled);
         }
         if (onlySupportedSub != null) {
             onlySupportedSub.setText(onlySupported
                     ? R.string.row_only_supported_sub_on : R.string.row_only_supported_sub_off);
         }
-        if (onlySupportedState != null) {
-            onlySupportedState.setText(onlySupported
-                    ? R.string.row_only_supported_state_on : R.string.row_only_supported_state_off);
-            onlySupportedState.setTextColor(onlySupported ? Ui.accent(this) : Ui.textSecondary(this));
+        if (onlySupportedSwitch != null) {
+            onlySupportedSwitch.setChecked(onlySupported);
         }
     }
 
