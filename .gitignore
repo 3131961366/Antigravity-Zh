@@ -1,0 +1,35 @@
+# Signing keys — never commit
+*.keystore
+*.jks
+keystore.properties
+local.properties
+
+# Generated translation asset (regenerate with tools/build_translations.py)
+app/src/main/assets/translations.bin.gz
+
+# Build outputs
+*.apk
+*.aab
+*.idsig
+dist/
+build/
+gen/
+classes/
+dex/
+compiled.zip
+.gradle/
+.cxx/
+
+# Decompiled / original artifacts — never commit
+antigravity.apk
+apktool_out/
+jadx_out/
+old/
+old_module.apk
+sdk/
+termux/
+
+# OS / editor
+.DS_Store
+.idea/
+*.iml
