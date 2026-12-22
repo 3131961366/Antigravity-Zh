@@ -71,12 +71,16 @@ public class MainActivity extends Activity {
         btnOpen.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
-                Intent launch = getPackageManager().getLaunchIntentForPackage(TARGET_PACKAGE);
+                Intent launch = resolveTargetIntent();
                 if (launch == null) {
                     Toast.makeText(MainActivity.this, R.string.toast_target_missing, Toast.LENGTH_SHORT).show();
                 } else {
                     launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(launch);
+                    try {
+                        startActivity(launch);
+                    } catch (Exception e) {
+                        Toast.makeText(MainActivity.this, R.string.toast_target_missing, Toast.LENGTH_SHORT).show();
+                    }
                 }
             }
         });
@@ -87,6 +91,17 @@ public class MainActivity extends Activity {
                 startActivity(new Intent(MainActivity.this, SettingsActivity.class));
             }
         });
+    }
+
+    private Intent resolveTargetIntent() {
+        // 优先用系统解析到的启动入口（Manifest 已声明 <queries>）
+        Intent launch = getPackageManager().getLaunchIntentForPackage(TARGET_PACKAGE);
+        if (launch != null) return launch;
+        // 回退：显式组件启动（不依赖包可见性查询）
+        launch = new Intent();
+        launch.setClassName(TARGET_PACKAGE, TARGET_PACKAGE + ".mobile.MobileMainActivity");
+        if (getPackageManager().resolveActivity(launch, 0) != null) return launch;
+        return null;
     }
 
     private String versionName() {

@@ -1,5 +1,9 @@
 # Changelog
 
+## v1.6
+
+- 修复「打开 Antigravity」按钮误报「未找到 Antigravity 应用」：AndroidManifest 增加 `<queries>` 声明目标包（Android 11+ 包可见性要求），并增加显式组件回退启动
+
 ## v1.5
 
 - 译文源文件补齐 `resource_name` 与 `english` 两列（由原版 APK 的 `aapt2 dump resources` 生成），方便社区校对与贡献译文
