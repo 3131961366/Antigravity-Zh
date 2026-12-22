@@ -34,7 +34,7 @@ jobs:
           if [ -n "$KEYSTORE_BASE64" ]; then
             echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.keystore"
             echo "KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
-            echo "SIGNING_NOTE=正式签名" >> "$GITHUB_ENV"
+            echo "SIGNING_NOTE=正式签名（与历史发布同密钥，可覆盖升级）" >> "$GITHUB_ENV"
           else
             echo "SIGNING_NOTE=debug 临时签名（未配置 KEYSTORE_BASE64 等 Secrets，勿作为正式发布包覆盖升级）" >> "$GITHUB_ENV"
           fi
@@ -64,15 +64,25 @@ jobs:
           name: Antigravity-Zh-apk
           path: dist/*.apk
 
+      - name: Prepare release asset name
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: |
+          # GitHub Release 资产名使用 ASCII，避免中文文件名被清洗成 "Antigravity.-v1.4.apk"
+          APK="$(ls dist/*.apk | head -1)"
+          cp "$APK" "dist/Antigravity-Zh-${GITHUB_REF_NAME}.apk"
+          ls -l dist
+
       - name: Create Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: dist/*.apk
+          files: dist/Antigravity-Zh-*.apk
           generate_release_notes: true
           body: |
             ## Antigravity 中文化 ${{ github.ref_name }}
 
+            - 译文条目：1969 条（1949 条 string + 20 条 plurals）
+            - 作者：酷安@茶凉酒寒cc 与 Eta（AI 助手） · © 2026 酷安@茶凉酒寒cc
             - 签名：${{ env.SIGNING_NOTE }}
             - 安装：安装 APK → LSPosed 启用模块 → 作用域勾选 `com.google.android.apps.antigravity` → 重启 Antigravity
-            - 更新日志见 CHANGELOG.md
+            - 完整更新日志见 [CHANGELOG.md](https://github.com/${{ github.repository }}/blob/main/CHANGELOG.md)
