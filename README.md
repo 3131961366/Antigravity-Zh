@@ -1,1 +1,126 @@
 # Antigravity 中文化
+
+> Antigravity 简体中文 Xposed 模块（LSPosed）
+>
+> English summary: An LSPosed/Xposed module that localizes the Google Antigravity Android app (`com.google.android.apps.antigravity`) into Simplified Chinese by hooking local string resources. It does not modify the Antigravity APK, does not bypass signature checks, and does not collect or upload user data.
+
+- 模块包名：`com.antigravity.zh`
+- 当前版本：1.4（versionCode 4）
+- minSdk 26 / targetSdk 34
+- 作用域：`com.google.android.apps.antigravity`
+- 译文条目：1969 条（1949 条 string + 20 条 plurals）
+
+## 功能特性
+
+- 拦截目标应用本地 `Resources` 字符串读取，按资源 ID 返回内置简体中文译文
+- 处理带占位符的字符串与 plurals（`String.format`）
+- 模块首页：状态卡、条目数、版本、打开 Antigravity、模块设置、使用提示
+- 设置页与关于页，支持浅色 / 深色
+
+## 截图
+
+> 待补充：首页 / 设置 / 关于 三张截图。
+
+## 兼容环境
+
+- LSPosed 2.x
+- Android 8.0+（minSdk 26）
+- 实测：OnePlus PJZ110 / Android 17 / LSPosed 2.2.3
+
+## 安装与使用
+
+1. 安装本模块 APK
+2. 在 LSPosed 中启用模块
+3. 作用域勾选 `com.google.android.apps.antigravity`
+4. 重启（或强制停止后重新打开）Antigravity
+5. 打开 Antigravity，界面应显示为简体中文
+
+验证日志标记：`AntigravityZh: hooks installed, entries=1969`
+
+## 工作原理
+
+`MainHook` 拦截以下方法，按资源 ID 查内置译文表：
+
+- `Resources.getString(int)`
+- `Resources.getString(int, Object[])`
+- `Resources.getText(int)`
+- `Resources.getText(int, CharSequence)`
+- `Resources.getQuantityText(int, int)`
+- `Resources.getQuantityString(int, int)`
+- `Resources.getQuantityString(int, int, Object[])`
+
+未命中的资源 ID 回退到原始实现。
+
+## 构建方法
+
+环境要求：JDK 17、Android SDK（platform android-34、build-tools 35.0.0）、python3、zip/unzip。
+
+一条命令构建（产物 `dist/Antigravity中文化-v1.4.apk`，含自检与签名校验）：
+
+```bash
+export ANDROID_SDK_ROOT="$HOME/Android/Sdk"   # 按本机 SDK 位置调整
+./build.sh
+```
+
+构建流程：aapt2 compile → aapt2 link → javac（android.jar + xposed_stub，stub 仅编译期、不打进 dex）→ d8 → 合并（`assets/xposed_init` 位于 APK 根、`resources.arsc` 未压缩存储）→ apksigner 签名（v2+v3；minSdk 26 下 v1 由 apksigner 自动处理）→ 自检（badging 包名/版本、包内容、arsc 存储方式、apksigner verify）。
+
+正式签名只从环境变量读取，不写死在仓库中：
+
+```bash
+export KEYSTORE_PATH=/path/to/release.keystore
+export KEYSTORE_PASSWORD=... KEY_ALIAS=... KEY_PASSWORD=...
+./build.sh
+```
+
+未提供 `KEYSTORE_*` 时自动使用 debug 临时签名（仅供验证，勿作为正式发布包）。密钥管理见 [SECURITY.md](SECURITY.md)。
+
+## 项目结构
+
+```
+app/src/main/
+  java/com/antigravity/zh/   MainHook / MainActivity / SettingsActivity / AboutActivity / Ui
+  res/                       layout / values / drawable
+  assets/                    xposed_init（translations.bin.gz 构建时由 tools/ 生成，不入库）
+xposed_stub/                 编译期 Xposed API 桩类（不打进 dex）
+tools/                       译文源文件与生成脚本
+build.sh                     一键构建 + 自检
+.github/workflows/build.yml  CI 构建验证与 tag 发布
+```
+
+仓库不包含 keystore、构建产物、原版 APK 或反编译中间产物（见 `.gitignore`）。
+
+## 翻译数据与贡献指南
+
+- 译文源文件：`tools/translations.tsv`（字段：资源 ID、资源名、英文、中文；原始载荷只有资源 ID 与中文，资源名/英文两列待补）
+- 原始载荷：`tools/translations_payload.json`
+- 修改译文后重新生成资产并校验条数：
+
+```bash
+python3 tools/build_translations.py          # 由源文件生成 app/src/main/assets/translations.bin.gz
+python3 tools/build_translations.py --check  # 校验源文件与资产一致（1969 条）
+```
+
+- 不要手改 `translations.bin.gz`；提交翻译修正时请说明对应界面与上下文
+
+## 已知限制
+
+- 只覆盖本地资源字符串，不翻译 AI 回复、网页或服务端内容
+- 目标 App 大版本更新后资源 ID 可能变化，需要重新抓取核对
+- 其他限制：待确认
+
+## 更新日志
+
+见 [CHANGELOG.md](CHANGELOG.md)。
+
+## 作者与致谢
+
+- 酷安@茶凉酒寒cc
+- Eta（AI 助手）
+
+版权 © 2026 酷安@茶凉酒寒cc
+
+## 免责声明
+
+本项目与译文仅用于学习交流。Antigravity 及相关商标、界面文案版权归 Google 所有，
+本项目与 Google 无关联。本仓库不提供原版 APK，也不提供篡改后的原版安装包。
+使用本模块的风险由使用者自行承担。
