@@ -64,10 +64,10 @@ public class AboutActivity extends Activity {
         Ui.color(descTitle, Ui.textPrimary(this));
         Ui.color(descBody, Ui.textSecondary(this));
         Ui.color(descPrivacy, Ui.textSecondary(this));
-        cardSource.setBackground(Ui.rounded(Ui.sourceCardBg(this), 20, this));
-        Ui.color(sourceTitle, Ui.sourceTitle(this));
-        Ui.color(sourceSub, Ui.sourceSub(this));
-        sourceIcon.setColorFilter(Ui.sourceTitle(this));
+        cardSource.setBackground(Ui.card(this));
+        Ui.color(sourceTitle, Ui.textPrimary(this));
+        Ui.color(sourceSub, Ui.textSecondary(this));
+        sourceIcon.setColorFilter(Ui.textSecondary(this));
         Ui.color(footer, Ui.textSecondary(this));
 
         btnBack.setOnClickListener(new View.OnClickListener() {
