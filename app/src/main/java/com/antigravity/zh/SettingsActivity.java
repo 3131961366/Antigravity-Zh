@@ -1,12 +1,20 @@
 package com.antigravity.zh;
 
 import android.app.Activity;
+import android.content.BroadcastReceiver;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
 import java.io.File;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -25,6 +33,8 @@ public class SettingsActivity extends Activity {
     private TextView translateSwitchState;
     private TextView onlySupportedSub;
     private TextView onlySupportedState;
+    private TextView missedSub;
+    private TextView missedState;
     private SharedPreferences prefs;
 
     @Override
@@ -68,6 +78,11 @@ public class SettingsActivity extends Activity {
         onlySupportedSub = findViewById(R.id.tv_only_supported_sub);
         onlySupportedState = findViewById(R.id.tv_only_supported_state);
         View dividerOnlySupported = findViewById(R.id.divider_only_supported);
+        View rowMissed = findViewById(R.id.row_missed);
+        TextView missedTitle = findViewById(R.id.tv_missed_title);
+        missedSub = findViewById(R.id.tv_missed_sub);
+        missedState = findViewById(R.id.tv_missed_state);
+        View dividerMissed = findViewById(R.id.divider_missed);
         TextView countTitle = findViewById(R.id.tv_count_title);
         TextView countSub = findViewById(R.id.tv_count_sub);
         View dividerTranslate = findViewById(R.id.divider_translate);
@@ -102,6 +117,10 @@ public class SettingsActivity extends Activity {
         Ui.color(onlySupportedSub, Ui.textSecondary(this));
         Ui.color(onlySupportedState, Ui.accent(this));
         dividerOnlySupported.setBackgroundColor(Ui.divider(this));
+        Ui.color(missedTitle, Ui.textPrimary(this));
+        Ui.color(missedSub, Ui.textSecondary(this));
+        Ui.color(missedState, Ui.accent(this));
+        dividerMissed.setBackgroundColor(Ui.divider(this));
         Ui.color(countTitle, Ui.textPrimary(this));
         Ui.color(countSub, Ui.textSecondary(this));
         dividerTranslate.setBackgroundColor(Ui.divider(this));
@@ -146,6 +165,19 @@ public class SettingsActivity extends Activity {
                         Toast.LENGTH_SHORT).show();
             }
         });
+        rowMissed.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                copyMissedList();
+            }
+        });
+        rowMissed.setOnLongClickListener(new View.OnLongClickListener() {
+            @Override
+            public boolean onLongClick(View v) {
+                clearMissedList();
+                return true;
+            }
+        });
         rowOnlySupported.setOnClickListener(new View.OnClickListener() {
             @Override
             public void onClick(View v) {
@@ -156,6 +188,86 @@ public class SettingsActivity extends Activity {
             }
         });
         refreshTranslateSettings();
+        refreshMissed();
+        queryMissedFromTarget();
+    }
+
+    private static final String ACTION_QUERY_MISSED = "com.antigravity.zh.QUERY_MISSED";
+    private static final String TARGET_PKG = "com.google.android.apps.antigravity";
+
+    private void queryMissedFromTarget() {
+        try {
+            Intent q = new Intent(ACTION_QUERY_MISSED);
+            q.setPackage(TARGET_PKG);
+            q.addFlags(Intent.FLAG_INCLUDE_STOPPED_PACKAGES);
+            sendOrderedBroadcast(q, null, new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context context, Intent intent) {
+                    try {
+                        Bundle b = getResultExtras(false);
+                        if (b != null) {
+                            java.util.ArrayList<String> names = b.getStringArrayList("names");
+                            TargetCompat.Info info = TargetCompat.check(SettingsActivity.this);
+                            MissedStore.merge(SettingsActivity.this, names, info.installedVersionName);
+                        }
+                    } catch (Throwable ignored) {
+                    }
+                    refreshMissed();
+                }
+            }, null, 0, null, null);
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private void refreshMissed() {
+        if (missedSub == null) return;
+        Set<String> names = MissedStore.read(this);
+        if (names.isEmpty()) {
+            missedSub.setText(R.string.row_missed_sub_none);
+            if (missedState != null) {
+                missedState.setText(R.string.row_missed_state_none);
+                missedState.setTextColor(Ui.textSecondary(this));
+            }
+            return;
+        }
+        String ver = MissedStore.targetVersion(this);
+        if (ver == null || ver.isEmpty()) {
+            missedSub.setText(getString(R.string.row_missed_sub_count, names.size()));
+        } else {
+            missedSub.setText(getString(R.string.row_missed_sub_count_ver, names.size(), ver));
+        }
+        if (missedState != null) {
+            missedState.setText(getString(R.string.row_missed_state_count, names.size()));
+            missedState.setTextColor(Ui.accent(this));
+        }
+    }
+
+    private void copyMissedList() {
+        Set<String> names = MissedStore.read(this);
+        if (names.isEmpty()) {
+            Toast.makeText(this, R.string.toast_missed_empty, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ArrayList<String> list = new ArrayList<>(names);
+        Collections.sort(list);
+        StringBuilder sb = new StringBuilder();
+        for (String n : list) sb.append(n).append('\n');
+        try {
+            ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) {
+                cm.setPrimaryClip(ClipData.newPlainText("AntigravityZh missed", sb.toString().trim()));
+            }
+            Toast.makeText(this, getString(R.string.toast_missed_copied, list.size()),
+                    Toast.LENGTH_SHORT).show();
+        } catch (Throwable t) {
+            Toast.makeText(this, R.string.toast_missed_empty, Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    private void clearMissedList() {
+        MissedStore.clear(this);
+        refreshMissed();
+        Toast.makeText(this, R.string.toast_missed_cleared, Toast.LENGTH_SHORT).show();
     }
 
     /** 让 Hook 进程（Antigravity）能读取模块设置 XML。 */
@@ -239,6 +351,8 @@ public class SettingsActivity extends Activity {
         super.onResume();
         refreshCompat();
         refreshTranslateSettings();
+        refreshMissed();
+        queryMissedFromTarget();
     }
 
     private void refreshCompat() {

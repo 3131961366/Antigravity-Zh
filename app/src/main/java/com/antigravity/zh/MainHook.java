@@ -7,6 +7,8 @@ import android.content.Intent;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Bundle;
+import android.content.IntentFilter;
+import android.os.Build;
 import android.os.LocaleList;
 
 import java.io.ByteArrayInputStream;
@@ -15,9 +17,12 @@ import java.io.DataInputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.net.URL;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
+import java.util.LinkedHashSet;
+import java.util.Set;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.ZipEntry;
 import java.util.zip.ZipFile;
@@ -50,6 +55,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static final String ACTION_QUERY_PREFS = "com.antigravity.zh.QUERY_PREFS";
     private static final String EXTRA_ENABLED = "translate_enabled";
     private static final String EXTRA_ONLY_SUPPORTED = "only_supported";
+    private static final String ACTION_QUERY_MISSED = "com.antigravity.zh.QUERY_MISSED";
 
     private static volatile String modulePath;
     private static volatile Map<Integer, Entry> BY_ID;
@@ -59,6 +65,10 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     private static boolean versionChecked = false;
     /** false 表示按设置跳过翻译（如仅已适配版本生效且当前版本未适配）。 */
     private static volatile boolean GATE_OPEN = true;
+    /** 未命中的资源名（用于未翻译词条检测），由模块界面主动查询拉取。 */
+    private static final Set<String> MISSED = new LinkedHashSet<>();
+    private static volatile Context appContext;
+    private static boolean missedReceiverRegistered = false;
 
     private static final class Entry {
         final String name;
@@ -133,6 +143,8 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     }
 
     private static void applySettings(Context ctx, boolean enabled, boolean onlySupported) {
+        appContext = ctx.getApplicationContext() != null ? ctx.getApplicationContext() : ctx;
+        registerMissedResponder(appContext);
         if (!enabled) {
             GATE_OPEN = false;
             XposedBridge.log(TAG + ": translation disabled by settings");
@@ -245,7 +257,15 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             if (cached != null) return cached.isEmpty() ? null : cached;
         }
         Entry e = byId.get(id);
-        String actualName = shortName(res, id);
+        String full = fullName(res, id);
+        if (full != null && !full.startsWith(TARGET_PACKAGE + ":")) {
+            // 非目标应用资源（如 framework/android 资源），不翻译也不记录
+            synchronized (RESOLVED) {
+                RESOLVED.put(id, "");
+            }
+            return null;
+        }
+        String actualName = full == null ? null : shortOf(full);
         String out = null;
         if (actualName != null) {
             if (e != null && actualName.equals(e.name)) {
@@ -261,19 +281,72 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         synchronized (RESOLVED) {
             RESOLVED.put(id, out == null ? "" : out);
         }
+        if (out == null && actualName != null) {
+            recordMissed(actualName);
+        }
         return out;
     }
 
-    private static String shortName(Resources res, int id) {
+    private static boolean isLibraryName(String name) {
+        return name.startsWith("abc_") || name.startsWith("mtrl_") || name.startsWith("m3_")
+                || name.startsWith("mdc_") || name.startsWith("exo_")
+                || name.startsWith("androidx_") || name.startsWith("material_")
+                || name.startsWith("common_google_") || name.startsWith("play_")
+                || name.startsWith("gcm_") || name.startsWith("firebase_");
+    }
+
+    private static void recordMissed(String name) {
+        if (name == null || name.isEmpty() || isLibraryName(name)) return;
+        synchronized (MISSED) {
+            MISSED.add(name);
+        }
+    }
+
+    /** 注册动态接收器，供模块界面查询未翻译词条列表（结果通过有序广播返回）。 */
+    private static void registerMissedResponder(Context ctx) {
+        if (missedReceiverRegistered || ctx == null) return;
+        missedReceiverRegistered = true;
+        try {
+            IntentFilter filter = new IntentFilter(ACTION_QUERY_MISSED);
+            BroadcastReceiver receiver = new BroadcastReceiver() {
+                @Override
+                public void onReceive(Context c, Intent intent) {
+                    try {
+                        ArrayList<String> names;
+                        synchronized (MISSED) {
+                            names = new ArrayList<>(MISSED);
+                        }
+                        Bundle b = new Bundle();
+                        b.putStringArrayList("names", names);
+                        setResultCode(1);
+                        setResultExtras(b);
+                    } catch (Throwable ignored) {
+                    }
+                }
+            };
+            if (Build.VERSION.SDK_INT >= 33) {
+                ctx.registerReceiver(receiver, filter, Context.RECEIVER_EXPORTED);
+            } else {
+                ctx.registerReceiver(receiver, filter);
+            }
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + ": register missed responder failed: " + t);
+        }
+    }
+
+    private static String fullName(Resources res, int id) {
         if (res == null) return null;
         try {
-            String full = res.getResourceName(id);
-            if (full == null) return null;
-            int slash = full.lastIndexOf('/');
-            return slash >= 0 ? full.substring(slash + 1) : full;
+            return res.getResourceName(id);
         } catch (Throwable t) {
             return null;
         }
+    }
+
+    private static String shortOf(String full) {
+        if (full == null) return null;
+        int slash = full.lastIndexOf('/');
+        return slash >= 0 ? full.substring(slash + 1) : full;
     }
 
     private static String formatSafely(Resources res, String pattern, Object[] args) {
