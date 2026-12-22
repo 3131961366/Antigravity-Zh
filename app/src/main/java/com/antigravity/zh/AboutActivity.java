@@ -1,12 +1,17 @@
 package com.antigravity.zh;
 
 import android.app.Activity;
+import android.content.Intent;
 import android.content.pm.PackageInfo;
+import android.net.Uri;
 import android.os.Bundle;
 import android.view.View;
+import android.widget.ImageView;
 import android.widget.TextView;
+import android.widget.Toast;
 
 public class AboutActivity extends Activity {
+    private static final String GITHUB_URL = "https://github.com/wangyuting8213/Antigravity-Zh";
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -34,6 +39,10 @@ public class AboutActivity extends Activity {
         TextView descTitle = findViewById(R.id.tv_desc_title);
         TextView descBody = findViewById(R.id.tv_desc_body);
         TextView descPrivacy = findViewById(R.id.tv_desc_privacy);
+        View cardSource = findViewById(R.id.card_source);
+        TextView sourceTitle = findViewById(R.id.tv_source_title);
+        TextView sourceSub = findViewById(R.id.tv_source_sub);
+        ImageView sourceIcon = findViewById(R.id.iv_source_icon);
         TextView footer = findViewById(R.id.tv_about_footer);
 
         Ui.color(btnBack, Ui.textPrimary(this));
@@ -55,6 +64,10 @@ public class AboutActivity extends Activity {
         Ui.color(descTitle, Ui.textPrimary(this));
         Ui.color(descBody, Ui.textSecondary(this));
         Ui.color(descPrivacy, Ui.textSecondary(this));
+        cardSource.setBackground(Ui.rounded(Ui.sourceCardBg(this), 20, this));
+        Ui.color(sourceTitle, Ui.sourceTitle(this));
+        Ui.color(sourceSub, Ui.sourceSub(this));
+        sourceIcon.setColorFilter(Ui.sourceTitle(this));
         Ui.color(footer, Ui.textSecondary(this));
 
         btnBack.setOnClickListener(new View.OnClickListener() {
@@ -63,6 +76,21 @@ public class AboutActivity extends Activity {
                 finish();
             }
         });
+        cardSource.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                openGithub();
+            }
+        });
+    }
+
+    private void openGithub() {
+        try {
+            Intent view = new Intent(Intent.ACTION_VIEW, Uri.parse(GITHUB_URL));
+            startActivity(view);
+        } catch (Throwable t) {
+            Toast.makeText(this, R.string.toast_no_browser, Toast.LENGTH_SHORT).show();
+        }
     }
 
     private String versionName() {

@@ -67,4 +67,7 @@
     <string name="row_compat_sub_supported">已适配当前版本 %1$s</string>
     <string name="row_compat_sub_unsupported">未适配：已安装 %1$s，模块适配 %2$s</string>
     <string name="row_compat_sub_not_installed">未安装 Antigravity</string>
+    <string name="row_source_title">查看源码</string>
+    <string name="row_source_sub">在 GitHub 上查看源码</string>
+    <string name="source_icon_desc">在 GitHub 上查看源码</string>
 </resources>
