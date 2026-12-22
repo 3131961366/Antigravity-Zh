@@ -72,10 +72,10 @@
     <string name="source_icon_desc">在 GitHub 上查看源码</string>
     <string name="row_translate_switch_title">启用翻译</string>
     <string name="row_translate_switch_sub_on">已开启：界面显示简体中文</string>
-    <string name="row_translate_switch_sub_off">已关闭：恢复原版英文界面（需重启 Antigravity 生效）</string>
+    <string name="row_translate_switch_sub_off">已关闭：恢复英文界面（需重启 Antigravity）</string>
     <string name="row_only_supported_title">仅适配版本生效</string>
-    <string name="row_only_supported_sub_on">已开启：Antigravity 未适配时暂停翻译，避免显示异常</string>
-    <string name="row_only_supported_sub_off">已关闭：Antigravity 未适配时也会尽力翻译（按资源名匹配）</string>
+    <string name="row_only_supported_sub_on">已开启：未适配时暂停翻译，避免显示异常</string>
+    <string name="row_only_supported_sub_off">已关闭：未适配时也尽力翻译</string>
     <string name="row_compat_mode_title">匹配方式</string>
     <string name="row_compat_mode_sub">资源名优先（跨版本兼容）+ 资源 ID 校验</string>
     <string name="status_disabled">翻译已关闭</string>
@@ -87,9 +87,9 @@
     <string name="status_paused">翻译已暂停</string>
     <string name="status_paused_desc">当前 Antigravity 版本未适配，且已开启「仅适配版本生效」</string>
     <string name="row_missed_title">未翻译词条</string>
-    <string name="row_missed_sub_none">暂无记录；启动 Antigravity 后自动统计未命中的界面文案</string>
-    <string name="row_missed_sub_count">已记录 %1$d 条未翻译文案，点击复制列表（长按清空）</string>
-    <string name="row_missed_sub_count_ver">已记录 %1$d 条未翻译文案（Antigravity %2$s），点击复制列表（长按清空）</string>
+    <string name="row_missed_sub_none">启动 Antigravity 后自动统计未命中文案</string>
+    <string name="row_missed_sub_count">已记录 %1$d 条，点击复制（长按清空）</string>
+    <string name="row_missed_sub_count_ver">已记录 %1$d 条（%2$s），点击复制（长按清空）</string>
     <string name="row_missed_state_none">无</string>
     <string name="row_missed_state_count">%1$d 条</string>
     <string name="toast_missed_empty">暂无未翻译记录</string>

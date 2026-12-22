@@ -17,7 +17,9 @@
 - 主题细节：Android 12+ 跟随 Material You 动态取色（读取系统壁纸调色板 system_accent1 / system_neutral1 / system_neutral2，用于页面背景、卡片、主/次文字、强调色、状态栏与导航栏；取色失败或 Android 11 及以下回退原固定配色）
 - 字号全部使用 sp，跟随系统字体大小设置（已实测 0.9 / 1.3 字体缩放均正常，布局不截断）
 - 设置页「启用翻译」「仅适配版本生效」改为标准开关（Switch）样式，开关颜色跟随主题强调色（浅/深色、动态取色同步），点击整行或开关均可切换
-- 版本号 1.8-dev (19)（开发版，暂不发布）
+- 设置页排版优化：分区顺序调整为「翻译 → 更新 → 关于」（功能优先、关于置底）；分区标题与卡片内文字左对齐（16dp 缩进）；统一行高、内边距、分隔线与右侧状态/箭头间距；开关与右侧状态列留出 12dp 间距；缩短过长的副标题避免折行（「仅适配版本生效」等）
+- 设置页排版样式抽为 styles.xml（SectionLabel / Card / RowAction / RowSwitch / RowInfo / RowTitle / RowSub / RowState / RowChevron / CardDivider）
+- 版本号 1.8-dev (20)（开发版，暂不发布）
 
 ## v1.7.1
 

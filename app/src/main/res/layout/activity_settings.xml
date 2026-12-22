@@ -3,6 +3,7 @@
     android:id="@+id/root"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:clipToPadding="false"
     android:fillViewport="true"
     android:fitsSystemWindows="true">
 
@@ -12,8 +13,8 @@
         android:orientation="vertical"
         android:paddingLeft="20dp"
         android:paddingRight="20dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="28dp">
+        android:paddingTop="8dp"
+        android:paddingBottom="32dp">
 
         <LinearLayout
             android:layout_width="match_parent"
@@ -40,422 +41,232 @@
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/label_section_update"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="4dp"
-            android:layout_marginTop="22dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/section_update"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/card_update"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/row_update"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tv_update_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/row_update_title"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:id="@+id/tv_update_sub"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:lineSpacingMultiplier="1.15"
-                        android:text="@string/row_update_sub_checking"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tv_update_state"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="10dp"
-                    android:text="@string/row_update_state_check"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
-        </LinearLayout>
-
-        <TextView
-            android:id="@+id/label_section_about"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="4dp"
-            android:layout_marginTop="22dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/section_about"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <LinearLayout
-            android:id="@+id/card_about"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical">
-
-            <LinearLayout
-                android:id="@+id/row_about"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
-
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
-
-                    <TextView
-                        android:id="@+id/tv_about_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/row_about_title"
-                        android:textSize="16sp" />
-
-                    <TextView
-                        android:id="@+id/tv_about_sub"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@string/row_about_sub"
-                        android:textSize="13sp" />
-                </LinearLayout>
-
-                <TextView
-                    android:id="@+id/tv_about_chevron"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/chevron"
-                    android:textSize="20sp" />
-            </LinearLayout>
-
-            <View
-                android:id="@+id/divider_about"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="16dp"
-                android:layout_marginRight="16dp" />
-
-            <LinearLayout
-                android:id="@+id/row_compat"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
-
-                <TextView
-                    android:id="@+id/tv_compat_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/row_compat_title"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/tv_compat_sub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:lineSpacingMultiplier="1.15"
-                    android:text="@string/row_compat_sub_not_installed"
-                    android:textSize="13sp" />
-            </LinearLayout>
-
-            <View
-                android:id="@+id/divider_compat"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="16dp"
-                android:layout_marginRight="16dp" />
-
-            <LinearLayout
-                android:id="@+id/row_scope"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
-
-                <TextView
-                    android:id="@+id/tv_scope_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/row_scope_title"
-                    android:textSize="16sp" />
-
-                <TextView
-                    android:id="@+id/tv_scope_sub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/row_scope_sub"
-                    android:textSize="13sp" />
-            </LinearLayout>
-        </LinearLayout>
-
+        <!-- 翻译 -->
         <TextView
             android:id="@+id/label_section_translate"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginLeft="4dp"
-            android:layout_marginTop="22dp"
-            android:layout_marginBottom="8dp"
-            android:text="@string/section_translate"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            style="@style/SectionLabel"
+            android:text="@string/section_translate" />
 
         <LinearLayout
             android:id="@+id/card_translate"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
+            style="@style/Card"
             android:orientation="vertical">
 
             <LinearLayout
                 android:id="@+id/row_translate_switch"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
+                style="@style/RowSwitch">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                <LinearLayout style="@style/RowTextColumn">
 
                     <TextView
                         android:id="@+id/tv_translate_switch_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/row_translate_switch_title"
-                        android:textSize="16sp" />
+                        style="@style/RowTitle"
+                        android:text="@string/row_translate_switch_title" />
 
                     <TextView
                         android:id="@+id/tv_translate_switch_sub"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:lineSpacingMultiplier="1.15"
-                        android:text="@string/row_translate_switch_sub_on"
-                        android:textSize="13sp" />
+                        style="@style/RowSub"
+                        android:text="@string/row_translate_switch_sub_on" />
                 </LinearLayout>
 
                 <Switch
                     android:id="@+id/sw_translate_enabled"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="10dp"
-                    android:clickable="false"
-                    android:focusable="false" />
+                    style="@style/RowSwitchWidget" />
             </LinearLayout>
 
             <View
                 android:id="@+id/divider_translate_switch"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="16dp"
-                android:layout_marginRight="16dp" />
+                style="@style/CardDivider" />
 
             <LinearLayout
                 android:id="@+id/row_only_supported"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
+                style="@style/RowSwitch">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                <LinearLayout style="@style/RowTextColumn">
 
                     <TextView
                         android:id="@+id/tv_only_supported_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/row_only_supported_title"
-                        android:textSize="16sp" />
+                        style="@style/RowTitle"
+                        android:text="@string/row_only_supported_title" />
 
                     <TextView
                         android:id="@+id/tv_only_supported_sub"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:lineSpacingMultiplier="1.15"
-                        android:text="@string/row_only_supported_sub_off"
-                        android:textSize="13sp" />
+                        style="@style/RowSub"
+                        android:text="@string/row_only_supported_sub_off" />
                 </LinearLayout>
 
                 <Switch
                     android:id="@+id/sw_only_supported"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="10dp"
-                    android:clickable="false"
-                    android:focusable="false" />
+                    style="@style/RowSwitchWidget" />
             </LinearLayout>
 
             <View
                 android:id="@+id/divider_only_supported"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="16dp"
-                android:layout_marginRight="16dp" />
+                style="@style/CardDivider" />
 
             <LinearLayout
                 android:id="@+id/row_missed"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:foreground="?android:attr/selectableItemBackground"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
+                style="@style/RowAction">
 
-                <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:orientation="vertical">
+                <LinearLayout style="@style/RowTextColumn">
 
                     <TextView
                         android:id="@+id/tv_missed_title"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/row_missed_title"
-                        android:textSize="16sp" />
+                        style="@style/RowTitle"
+                        android:text="@string/row_missed_title" />
 
                     <TextView
                         android:id="@+id/tv_missed_sub"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:lineSpacingMultiplier="1.15"
-                        android:text="@string/row_missed_sub_none"
-                        android:textSize="13sp" />
+                        style="@style/RowSub"
+                        android:text="@string/row_missed_sub_none" />
                 </LinearLayout>
 
                 <TextView
                     android:id="@+id/tv_missed_state"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginLeft="10dp"
-                    android:text="@string/row_missed_state_none"
-                    android:textSize="13sp"
-                    android:textStyle="bold" />
+                    style="@style/RowState"
+                    android:text="@string/row_missed_state_none" />
             </LinearLayout>
 
             <View
                 android:id="@+id/divider_missed"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="16dp"
-                android:layout_marginRight="16dp" />
+                style="@style/CardDivider" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
+            <LinearLayout style="@style/RowInfo">
 
                 <TextView
                     android:id="@+id/tv_count_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/row_count_title"
-                    android:textSize="16sp" />
+                    style="@style/RowTitle"
+                    android:text="@string/row_count_title" />
 
                 <TextView
                     android:id="@+id/tv_count_sub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/row_count_sub"
-                    android:textSize="13sp" />
+                    style="@style/RowSub"
+                    android:text="@string/row_count_sub" />
             </LinearLayout>
 
             <View
                 android:id="@+id/divider_translate"
-                android:layout_width="match_parent"
-                android:layout_height="1dp"
-                android:layout_marginLeft="16dp"
-                android:layout_marginRight="16dp" />
+                style="@style/CardDivider" />
 
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:paddingLeft="16dp"
-                android:paddingRight="16dp"
-                android:paddingTop="14dp"
-                android:paddingBottom="14dp">
+            <LinearLayout style="@style/RowInfo">
 
                 <TextView
                     android:id="@+id/tv_mode_title"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="@string/row_mode_title"
-                    android:textSize="16sp" />
+                    style="@style/RowTitle"
+                    android:text="@string/row_mode_title" />
 
                 <TextView
                     android:id="@+id/tv_mode_sub"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="2dp"
-                    android:text="@string/row_mode_sub"
-                    android:textSize="13sp" />
+                    style="@style/RowSub"
+                    android:text="@string/row_mode_sub" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 更新 -->
+        <TextView
+            android:id="@+id/label_section_update"
+            style="@style/SectionLabel"
+            android:text="@string/section_update" />
+
+        <LinearLayout
+            android:id="@+id/card_update"
+            style="@style/Card"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/row_update"
+                style="@style/RowAction">
+
+                <LinearLayout style="@style/RowTextColumn">
+
+                    <TextView
+                        android:id="@+id/tv_update_title"
+                        style="@style/RowTitle"
+                        android:text="@string/row_update_title" />
+
+                    <TextView
+                        android:id="@+id/tv_update_sub"
+                        style="@style/RowSub"
+                        android:text="@string/row_update_sub_checking" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_update_state"
+                    style="@style/RowState"
+                    android:text="@string/row_update_state_check" />
+            </LinearLayout>
+        </LinearLayout>
+
+        <!-- 关于 -->
+        <TextView
+            android:id="@+id/label_section_about"
+            style="@style/SectionLabel"
+            android:text="@string/section_about" />
+
+        <LinearLayout
+            android:id="@+id/card_about"
+            style="@style/Card"
+            android:orientation="vertical">
+
+            <LinearLayout
+                android:id="@+id/row_about"
+                style="@style/RowAction">
+
+                <LinearLayout style="@style/RowTextColumn">
+
+                    <TextView
+                        android:id="@+id/tv_about_title"
+                        style="@style/RowTitle"
+                        android:text="@string/row_about_title" />
+
+                    <TextView
+                        android:id="@+id/tv_about_sub"
+                        style="@style/RowSub"
+                        android:text="@string/row_about_sub" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/tv_about_chevron"
+                    style="@style/RowChevron"
+                    android:text="@string/chevron" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/divider_about"
+                style="@style/CardDivider" />
+
+            <LinearLayout
+                android:id="@+id/row_compat"
+                style="@style/RowInfo">
+
+                <TextView
+                    android:id="@+id/tv_compat_title"
+                    style="@style/RowTitle"
+                    android:text="@string/row_compat_title" />
+
+                <TextView
+                    android:id="@+id/tv_compat_sub"
+                    style="@style/RowSub"
+                    android:text="@string/row_compat_sub_not_installed" />
+            </LinearLayout>
+
+            <View
+                android:id="@+id/divider_compat"
+                style="@style/CardDivider" />
+
+            <LinearLayout
+                android:id="@+id/row_scope"
+                style="@style/RowInfo">
+
+                <TextView
+                    android:id="@+id/tv_scope_title"
+                    style="@style/RowTitle"
+                    android:text="@string/row_scope_title" />
+
+                <TextView
+                    android:id="@+id/tv_scope_sub"
+                    style="@style/RowSub"
+                    android:text="@string/row_scope_sub" />
             </LinearLayout>
         </LinearLayout>
 
@@ -463,7 +274,7 @@
             android:id="@+id/tv_settings_footer"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginTop="28dp"
             android:gravity="center"
             android:text="@string/settings_footer"
             android:textSize="12sp" />
