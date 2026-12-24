@@ -13,6 +13,11 @@ import android.os.LocaleList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
 import android.widget.TextView;
+import android.text.BoringLayout;
+import android.text.DynamicLayout;
+import android.text.StaticLayout;
+import android.text.TextPaint;
+import java.lang.reflect.Method;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -122,6 +127,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         SERVER_TEXT.put("build with google", "使用 Google 构建");
         SERVER_TEXT.put("google workspace", "Google Workspace");
         SERVER_TEXT.put("remote plugins", "Remote 插件");
+        SERVER_TEXT.put("remote", "远程");
         SERVER_PREFIX.put("generate 3d models from text or images wit", "用文本或图片生成 3D 模型");
         SERVER_PREFIX.put("research us case law, statutes, and regulation", "研究美国判例法、法规与规章");
         SERVER_PREFIX.put("bring claude, gpt, kimi & more into antigravity. r", "把 Claude、GPT、Kimi 等更多模型带进 Antigravity");
@@ -206,6 +212,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             hookAppStart(lpparam.classLoader);
             hookServerStrings(lpparam.classLoader);
             hookTextDrawing();
+            hookTextLayout();
             XposedBridge.log(TAG + ": hooks installed, entries=" + map.size()
                     + ", named=" + BY_NAME.size());
         } catch (Throwable t) {
@@ -731,6 +738,56 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         }
         XposedBridge.log(TAG + ": text drawing hooks installed=" + hooked
                 + ", serverText=" + SERVER_TEXT.size() + ", serverPrefix=" + SERVER_PREFIX.size());
+    }
+
+
+    /** Compose 文本经 AndroidParagraph -> StaticLayout/BoringLayout 排版，
+        硬件加速绘制走 RecordingCanvas 子类重写（基类 Canvas hook 被绕过），
+        且绘制时已是 glyphs 无法换字。必须在排版入口替换原文。 */
+    private static void translateLayoutArg(XC_MethodHook.MethodHookParam param) {
+        try {
+            if (param.args.length == 0 || !(param.args[0] instanceof CharSequence)) return;
+            Class<?>[] types = null;
+            if (param.method instanceof Method) types = ((Method) param.method).getParameterTypes();
+            else if (param.method instanceof Constructor) types = ((Constructor<?>) param.method).getParameterTypes();
+            boolean ranged = types != null && types.length > 2
+                    && types[1] == int.class && types[2] == int.class
+                    && param.args[1] instanceof Integer && param.args[2] instanceof Integer;
+            CharSequence cs = (CharSequence) param.args[0];
+            String sub = ranged ? cs.subSequence((Integer) param.args[1], (Integer) param.args[2]).toString()
+                    : cs.toString();
+            String zh = translateServerText(sub);
+            if (zh != null && !zh.equals(sub)) {
+                param.args[0] = zh;
+                if (ranged) { param.args[1] = 0; param.args[2] = zh.length();
+                    if (param.method instanceof Method && "drawTextRun".equals(((Method) param.method).getName())
+                            && param.args.length > 4) { param.args[3] = 0; param.args[4] = zh.length(); } }
+            }
+        } catch (Throwable ignored) {
+        }
+    }
+
+    private static void hookTextLayout() {
+        int hooked = 0;
+        XC_MethodHook h = new XC_MethodHook() {
+            @Override protected void beforeHookedMethod(MethodHookParam param) { translateLayoutArg(param); }
+        };
+        try { hooked += XposedBridge.hookAllMethods(StaticLayout.Builder.class, "obtain", h).size(); }
+        catch (Throwable t) { XposedBridge.log(TAG + ": StaticLayout.Builder hook skipped: " + t); }
+        try { hooked += XposedBridge.hookAllConstructors(StaticLayout.class, h).size(); }
+        catch (Throwable t) { XposedBridge.log(TAG + ": StaticLayout ctor hook skipped: " + t); }
+        try { hooked += XposedBridge.hookAllMethods(BoringLayout.class, "make", h).size(); }
+        catch (Throwable t) { XposedBridge.log(TAG + ": BoringLayout hook skipped: " + t); }
+        try { hooked += XposedBridge.hookAllConstructors(DynamicLayout.class, h).size(); }
+        catch (Throwable t) { XposedBridge.log(TAG + ": DynamicLayout hook skipped: " + t); }
+        for (String cn : new String[]{"android.view.RecordingCanvas", "android.view.DisplayListCanvas"}) {
+            try {
+                Class<?> c = Class.forName(cn);
+                hooked += XposedBridge.hookAllMethods(c, "drawText", h).size();
+                hooked += XposedBridge.hookAllMethods(c, "drawTextRun", h).size();
+            } catch (Throwable t) { XposedBridge.log(TAG + ": " + cn + " hook skipped: " + t); }
+        }
+        XposedBridge.log(TAG + ": text layout hooks installed=" + hooked);
     }
 
     private static void hook(ClassLoader classLoader) {

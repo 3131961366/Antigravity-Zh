@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.11
+
+- 修复 Remote 插件页描述仍为英文：Compose 硬件加速绘制走 RecordingCanvas 子类重写，基类 Canvas.drawText/drawTextRun hook 被绕过，且绘制时文本已排版为 glyphs。改为在排版入口翻译（StaticLayout.Builder.obtain / StaticLayout / BoringLayout.make / DynamicLayout），并补挂 RecordingCanvas/DisplayListCanvas；新增 Remote→远程
+- 版本号 1.11 (25)
+
 ## v1.10
 
 - 新增 Remote 插件页服务端文案汉化：分类标题（More Plugins、Productivity & Project Management、Cloud Hosting & Deployment、Developer Tools、Design, Creative & Media、Science、Build with Google、Google Workspace 等 9 条）与 57 条插件描述（插件名保留原文）
