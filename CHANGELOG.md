@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.12
+
+- 修复权限页「新的 Remote 对话将以此预设开始」漏译：该句是品牌占位符模板（%1$s 填入 Remote），整句词典命中不了，新增子串替换；「Remote 插件」改为「远程插件」
+- 版本号 1.12 (26)
+
 ## v1.11
 
 - 修复 Remote 插件页描述仍为英文：Compose 硬件加速绘制走 RecordingCanvas 子类重写，基类 Canvas.drawText/drawTextRun hook 被绕过，且绘制时文本已排版为 glyphs。改为在排版入口翻译（StaticLayout.Builder.obtain / StaticLayout / BoringLayout.make / DynamicLayout），并补挂 RecordingCanvas/DisplayListCanvas；新增 Remote→远程
