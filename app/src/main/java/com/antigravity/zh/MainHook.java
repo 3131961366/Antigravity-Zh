@@ -124,7 +124,9 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         SERVER_TEXT.put("design, creative & media", "设计、创意与媒体");
         SERVER_TEXT.put("science", "科学");
         SERVER_TEXT.put("build with google", "使用 Google 构建");
-        SERVER_TEXT.put("remote plugins", "Remote 插件");
+        SERVER_TEXT.put("remote plugins", "远程插件");
+        SERVER_TEXT.put("new remote conversations start with this preset.", "新的远程对话将以此预设开始。");
+        SERVER_TEXT.put("new remote conversations start with this preset. your organization limits the presets you can pick.", "新的远程对话将以此预设开始。你的组织限制了你可以选择的范围。");
         SERVER_TEXT.put("remote", "远程");
         SERVER_PREFIX.put("generate 3d models from text or images wit", "用文本或图片生成 3D 模型");
         SERVER_PREFIX.put("research us case law, statutes, and regulation", "研究美国判例法、法规与规章");
@@ -561,6 +563,10 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         m = P_UPGRADE_TO.matcher(t);
         if (m.matches()) {
             return "升级到 " + m.group(1).trim();
+        }
+        // 品牌占位符模板句：%1$s 被填成 Remote 后整句已是中文、只剩 Remote 未译，整句词典命中不了
+        if (t.contains("Remote") && (t.contains("对话将以此预设开始") || t.contains("Remote 插件"))) {
+            return t.replace("Remote", "远程");
         }
         return null;
     }

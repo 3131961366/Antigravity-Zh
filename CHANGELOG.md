@@ -4,6 +4,7 @@
 
 - 新增 Remote 插件页服务端文案汉化：分类标题 9 条与插件描述 57 条（插件名保留原文），描述被省略号截断时按前缀匹配
 - 插件页无已知数据模型可 hook，改为在排版入口翻译（StaticLayout/BoringLayout/DynamicLayout，Compose 实际路径），并补挂 TextView.setText 与 Canvas/RecordingCanvas drawText 兜底；新增 Remote→远程
+- 修复权限页「新的 Remote 对话将以此预设开始」漏译：品牌占位符模板句（%1$s 填入 Remote）整句词典命中不了，新增子串替换；「Remote 插件」改为「远程插件」
 
 ## v1.9
 
