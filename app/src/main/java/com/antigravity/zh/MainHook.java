@@ -9,15 +9,13 @@ import android.content.res.Resources;
 import android.os.Bundle;
 import android.content.IntentFilter;
 import android.os.Build;
-import android.os.LocaleList;
 import android.graphics.Canvas;
 import android.graphics.Paint;
-import android.widget.TextView;
+import android.os.LocaleList;
 import android.text.BoringLayout;
 import android.text.DynamicLayout;
 import android.text.StaticLayout;
-import android.text.TextPaint;
-import java.lang.reflect.Method;
+import android.widget.TextView;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -25,13 +23,14 @@ import java.io.DataInputStream;
 import java.io.File;
 import java.io.InputStream;
 import java.lang.reflect.Constructor;
+import java.lang.reflect.Method;
 import java.net.URL;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
-import java.util.Map;
 import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -125,7 +124,6 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         SERVER_TEXT.put("design, creative & media", "设计、创意与媒体");
         SERVER_TEXT.put("science", "科学");
         SERVER_TEXT.put("build with google", "使用 Google 构建");
-        SERVER_TEXT.put("google workspace", "Google Workspace");
         SERVER_TEXT.put("remote plugins", "Remote 插件");
         SERVER_TEXT.put("remote", "远程");
         SERVER_PREFIX.put("generate 3d models from text or images wit", "用文本或图片生成 3D 模型");
@@ -564,7 +562,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         if (m.matches()) {
             return "升级到 " + m.group(1).trim();
         }
-        return t;
+        return null;
     }
 
     private static String translateLimitWord(String w) {
@@ -739,7 +737,6 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         XposedBridge.log(TAG + ": text drawing hooks installed=" + hooked
                 + ", serverText=" + SERVER_TEXT.size() + ", serverPrefix=" + SERVER_PREFIX.size());
     }
-
 
     /** Compose 文本经 AndroidParagraph -> StaticLayout/BoringLayout 排版，
         硬件加速绘制走 RecordingCanvas 子类重写（基类 Canvas hook 被绕过），
