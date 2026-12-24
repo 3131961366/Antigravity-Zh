@@ -10,6 +10,9 @@ import android.os.Bundle;
 import android.content.IntentFilter;
 import android.os.Build;
 import android.os.LocaleList;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.widget.TextView;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
@@ -23,6 +26,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Map;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.Set;
 import java.util.regex.Matcher;
@@ -77,6 +81,10 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
     /* 服务端下发的用量/方案文案（不在 APK 资源内，无法通过 Resources 翻译），
        在数据模型构造时按词典与模板翻译。类名对应当前适配版本（1000000144）。 */
     private static final Map<String, String> SERVER_TEXT = new HashMap<>();
+    /* 服务端目录文案（Remote 插件页分类/描述等）：界面上常被省略号截断，
+       按可见前缀匹配；键为小写英文前缀，值为中文译文（不含省略号）。 */
+    private static final Map<String, String> SERVER_PREFIX = new LinkedHashMap<>();
+    private static final Map<String, String> TEXT_CACHE = new HashMap<>();
     private static final Set<String> SERVER_TEXT_LOGGED = new HashSet<>();
     private static final Pattern P_LIMIT_REFRESH = Pattern.compile(
             "^You have used (some|all) of your (.+?) limit,? it will fully refresh in (.+?)\\.?$",
@@ -105,6 +113,72 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         SERVER_TEXT.put("hourly limit remaining", "每小时额度剩余");
         SERVER_TEXT.put("gemini models", "Gemini 模型");
         SERVER_TEXT.put("claude and gpt models", "Claude 和 GPT 模型");
+        SERVER_TEXT.put("more plugins", "更多插件");
+        SERVER_TEXT.put("productivity & project management", "效率与项目管理");
+        SERVER_TEXT.put("cloud hosting & deployment", "云托管与部署");
+        SERVER_TEXT.put("developer tools", "开发者工具");
+        SERVER_TEXT.put("design, creative & media", "设计、创意与媒体");
+        SERVER_TEXT.put("science", "科学");
+        SERVER_TEXT.put("build with google", "使用 Google 构建");
+        SERVER_TEXT.put("google workspace", "Google Workspace");
+        SERVER_TEXT.put("remote plugins", "Remote 插件");
+        SERVER_PREFIX.put("generate 3d models from text or images wit", "用文本或图片生成 3D 模型");
+        SERVER_PREFIX.put("research us case law, statutes, and regulation", "研究美国判例法、法规与规章");
+        SERVER_PREFIX.put("bring claude, gpt, kimi & more into antigravity. r", "把 Claude、GPT、Kimi 等更多模型带进 Antigravity");
+        SERVER_PREFIX.put("investigate cloud risk from your ide: query or", "在 IDE 中排查云端风险：查询 Orca");
+        SERVER_PREFIX.put("u.s. immigration law research: published and", "美国移民法研究：已发布与");
+        SERVER_PREFIX.put("transcribe meetings, interviews, podcasts an", "转录会议、访谈、播客等音频");
+        SERVER_PREFIX.put("access and clone github repositories in remote p", "在远程项目中访问和克隆 GitHub 仓库");
+        SERVER_PREFIX.put("build, deploy, and operate on google cloud from y", "在 Antigravity 中基于 Google Cloud 构建、部署与运维");
+        SERVER_PREFIX.put("connect to your managed looker mcp s", "连接你的托管 Looker MCP 服务");
+        SERVER_PREFIX.put("build, test, and manage n8n workflows and age", "构建、测试和管理 n8n 工作流与智能体");
+        SERVER_PREFIX.put("research u.s. case law, statutes, regulations, an", "研究美国判例法、法规、规章等");
+        SERVER_PREFIX.put("manage any.do personal tasks, workspace board", "管理 Any.do 个人任务、工作区看板");
+        SERVER_PREFIX.put("connect antigravity to your clickup workspac", "把 Antigravity 连接到你的 ClickUp 工作区");
+        SERVER_PREFIX.put("build, test, and debug docusign integrations w", "构建、测试和调试 Docusign 集成");
+        SERVER_PREFIX.put("connect antigravity to dropbox to search, insp", "把 Antigravity 连接到 Dropbox 以搜索、查看");
+        SERVER_PREFIX.put("the ai notepad for meetings. connect to y", "会议 AI 笔记本。连接到你的");
+        SERVER_PREFIX.put("the product development system fo", "产品开发系统");
+        SERVER_PREFIX.put("build, deploy and manage apps on cloudflare wor", "在 Cloudflare Workers 上构建、部署和管理应用");
+        SERVER_PREFIX.put("build and deploy on netlify: functions, edge", "在 Netlify 上构建和部署：函数、边缘");
+        SERVER_PREFIX.put("deploy, configure, monitor, and troublesho", "部署、配置、监控与故障排查");
+        SERVER_PREFIX.put("build and deploy web apps and ai agents on v", "在 Vercel 上构建和部署 Web 应用与 AI 智能体");
+        SERVER_PREFIX.put("build wix apps and headless sites, and man", "构建 Wix 应用与无头站点，并管理");
+        SERVER_PREFIX.put("build, publish, and manage wordpress.co", "构建、发布和管理 WordPress.com");
+        SERVER_PREFIX.put("query arize ax projects, traces, datasets, and ex", "查询 Arize AX 项目、追踪、数据集与实验");
+        SERVER_PREFIX.put("add auth0 authentication to any app: login, mfa, s", "为任意应用添加 Auth0 身份验证：登录、MFA、SSO");
+        SERVER_PREFIX.put("build and deploy base44 full-stack apps: cli proj", "构建和部署 Base44 全栈应用：CLI 项目");
+        SERVER_PREFIX.put("investigate incidents, check who's on call, and", "排查事故、查看值班人员，并");
+        SERVER_PREFIX.put("give your agent a real browser: navigate, click,", "给智能体一个真实浏览器：导航、点击");
+        SERVER_PREFIX.put("add authentication and user management with", "添加身份验证与用户管理");
+        SERVER_PREFIX.put("manage your bigin crm from antigravity: review", "在 Antigravity 中管理你的 Bigin CRM：查看");
+        SERVER_PREFIX.put("databricks skills for the cli, apps, lakebase, m", "Databricks 技能：CLI、Apps、Lakebase 等");
+        SERVER_PREFIX.put("salaries, jobs & career advice. levels.fyi is your", "薪资、职位与职业建议。Levels.fyi 是你的");
+        SERVER_PREFIX.put("seo workflows on live semrush data: keyword", "基于 Semrush 实时数据的 SEO 工作流：关键词");
+        SERVER_PREFIX.put("accept payments and grow your business. stri", "接受付款并发展业务。Stripe");
+        SERVER_PREFIX.put("search and read your wispr flow meeting not", "搜索和阅读你的 Wispr Flow 会议记录");
+        SERVER_PREFIX.put("antigravity for science highlights, and an overvi", "Antigravity 科学精选与概览");
+        SERVER_PREFIX.put("search, synthesize, and review scientific literatur", "搜索、综合与综述科学文献");
+        SERVER_PREFIX.put("alphagenome and major genetics databases to a", "AlphaGenome 与主要遗传学数据库");
+        SERVER_PREFIX.put("tools to work with molecules, their propert", "处理分子及其性质的工具");
+        SERVER_PREFIX.put("collection of tools for tandem mass spectrom", "串联质谱工具集");
+        SERVER_PREFIX.put("create, edit, review, resize, and brand-check", "创建、编辑、审核、调整尺寸与品牌检查");
+        SERVER_PREFIX.put("turn figma designs into code and create or edit", "把 Figma 设计转成代码，并创建或编辑");
+        SERVER_PREFIX.put("connect your agent to invideo's ai-native video", "把智能体连接到 invideo 的 AI 原生视频");
+        SERVER_PREFIX.put("create and edit images with kling image 4.0, ge", "用 Kling Image 4.0 创建和编辑图片，生成");
+        SERVER_PREFIX.put("give your ai agent 600,000+ real app scre", "给 AI 智能体 600,000+ 真实应用截图");
+        SERVER_PREFIX.put("build applications and shell workflows with the", "用 Gemini API 构建应用与 Shell 工作流");
+        SERVER_PREFIX.put("reliable automation, in-depth debugging, an", "可靠的自动化、深入调试与");
+        SERVER_PREFIX.put("core tools and knowledge required to", "所需的核心工具与知识");
+        SERVER_PREFIX.put("prototype, build & run modern apps that users", "原型、构建并运行用户喜爱的现代应用");
+        SERVER_PREFIX.put("using the google antigravity python sdk", "使用 Google Antigravity Python SDK");
+        SERVER_PREFIX.put("keep your coding agent up to date with the lates", "让编码智能体跟上最新");
+        SERVER_PREFIX.put("read, create, and edit google docs documents", "读取、创建和编辑 Google 文档");
+        SERVER_PREFIX.put("read, create, and edit google sheets spreads", "读取、创建和编辑 Google 电子表格");
+        SERVER_PREFIX.put("read, create, and edit google slides presentat", "读取、创建和编辑 Google 幻灯片演示文稿");
+        SERVER_PREFIX.put("read, search, and manage files in google", "读取、搜索和管理 Google 云端硬盘文件");
+        SERVER_PREFIX.put("read, create, and manage google calend", "读取、创建和管理 Google 日历");
+        SERVER_PREFIX.put("search, read, draft, and send emails in gmail", "在 Gmail 中搜索、阅读、起草和发送邮件");
     }
 
     private static final class Entry {
@@ -131,6 +205,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             hook(lpparam.classLoader);
             hookAppStart(lpparam.classLoader);
             hookServerStrings(lpparam.classLoader);
+            hookTextDrawing();
             XposedBridge.log(TAG + ": hooks installed, entries=" + map.size()
                     + ", named=" + BY_NAME.size());
         } catch (Throwable t) {
@@ -418,8 +493,38 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             }
         }
         if (!hasAscii) return s;
-        String mapped = SERVER_TEXT.get(t.toLowerCase(Locale.ROOT));
+        synchronized (TEXT_CACHE) {
+            String cached = TEXT_CACHE.get(t);
+            if (cached != null) return cached;
+        }
+        String result = translateServerTextUncached(t);
+        synchronized (TEXT_CACHE) {
+            if (TEXT_CACHE.size() > 5000) TEXT_CACHE.clear();
+            TEXT_CACHE.put(t, result == null ? t : result);
+        }
+        return result == null ? s : result;
+    }
+
+    private static String translateServerTextUncached(String t) {
+        String lower = t.toLowerCase(Locale.ROOT);
+        String mapped = SERVER_TEXT.get(lower);
         if (mapped != null) return mapped;
+        String stripped = lower;
+        boolean truncated = false;
+        if (stripped.endsWith("\u2026")) {
+            stripped = stripped.substring(0, stripped.length() - 1).trim();
+            truncated = true;
+        } else if (stripped.endsWith("...")) {
+            stripped = stripped.substring(0, stripped.length() - 3).trim();
+            truncated = true;
+        }
+        for (Map.Entry<String, String> e : SERVER_PREFIX.entrySet()) {
+            String key = e.getKey();
+            if (stripped.startsWith(key)
+                    || (stripped.length() >= 18 && key.startsWith(stripped))) {
+                return e.getValue() + (truncated ? "\u2026" : "");
+            }
+        }
         Matcher m = P_LIMIT_REFRESH.matcher(t);
         if (m.matches()) {
             String lw = translateLimitWord(m.group(2));
@@ -452,12 +557,7 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
         if (m.matches()) {
             return "升级到 " + m.group(1).trim();
         }
-        synchronized (SERVER_TEXT_LOGGED) {
-            if (SERVER_TEXT_LOGGED.add(t)) {
-                XposedBridge.log(TAG + ": untranslated server text: " + t);
-            }
-        }
-        return s;
+        return t;
     }
 
     private static String translateLimitWord(String w) {
@@ -562,6 +662,75 @@ public class MainHook implements IXposedHookLoadPackage, IXposedHookZygoteInit {
             XposedBridge.log(TAG + ": user plan hook skipped: " + t);
         }
         XposedBridge.log(TAG + ": server text hooks installed=" + hooked);
+    }
+
+    /** 服务端目录文案（Remote 插件页等）没有可 hook 的已知数据模型，
+        在文本绘制/设置时按词典与前缀翻译；Compose 与 TextView 均覆盖。 */
+    private static void hookTextDrawing() {
+        int hooked = 0;
+        try {
+            XposedHelpers.findAndHookMethod(TextView.class, "setText",
+                    CharSequence.class, TextView.BufferType.class, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            Object v = param.args[0];
+                            if (v instanceof String) {
+                                String zh = translateServerText((String) v);
+                                if (zh != null && !zh.equals(v)) param.args[0] = zh;
+                            }
+                        }
+                    });
+            hooked++;
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + ": textview hook skipped: " + t);
+        }
+        try {
+            XposedHelpers.findAndHookMethod(Canvas.class, "drawText",
+                    String.class, float.class, float.class, Paint.class, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            Object v = param.args[0];
+                            if (v instanceof String) {
+                                String zh = translateServerText((String) v);
+                                if (zh != null && !zh.equals(v)) param.args[0] = zh;
+                            }
+                        }
+                    });
+            hooked++;
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + ": canvas drawText hook skipped: " + t);
+        }
+        try {
+            XposedHelpers.findAndHookMethod(Canvas.class, "drawTextRun",
+                    CharSequence.class, int.class, int.class, int.class, int.class,
+                    float.class, float.class, boolean.class, Paint.class, new XC_MethodHook() {
+                        @Override
+                        protected void beforeHookedMethod(MethodHookParam param) {
+                            try {
+                                CharSequence cs = (CharSequence) param.args[0];
+                                if (cs == null) return;
+                                int start = (Integer) param.args[1];
+                                int end = (Integer) param.args[2];
+                                if (start < 0 || end > cs.length() || end <= start) return;
+                                String sub = cs.subSequence(start, end).toString();
+                                String zh = translateServerText(sub);
+                                if (zh != null && !zh.equals(sub)) {
+                                    param.args[0] = zh;
+                                    param.args[1] = 0;
+                                    param.args[2] = zh.length();
+                                    param.args[3] = 0;
+                                    param.args[4] = zh.length();
+                                }
+                            } catch (Throwable ignored) {
+                            }
+                        }
+                    });
+            hooked++;
+        } catch (Throwable t) {
+            XposedBridge.log(TAG + ": canvas drawTextRun hook skipped: " + t);
+        }
+        XposedBridge.log(TAG + ": text drawing hooks installed=" + hooked
+                + ", serverText=" + SERVER_TEXT.size() + ", serverPrefix=" + SERVER_PREFIX.size());
     }
 
     private static void hook(ClassLoader classLoader) {

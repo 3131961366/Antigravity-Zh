@@ -5,7 +5,7 @@
 > English summary: An LSPosed/Xposed module that localizes the Google Antigravity Android app (`com.google.android.apps.antigravity`) into Simplified Chinese by hooking local string resources and, for the usage page, the app's data models that carry server-delivered English text. It does not modify the Antigravity APK, does not bypass signature checks, and does not collect or upload user data.
 
 - 模块包名：`com.antigravity.zh`
-- 当前版本：1.9（versionCode 23）
+- 当前版本：1.10（versionCode 24）
 - minSdk 26 / targetSdk 34
 - 作用域：`com.google.android.apps.antigravity`
 - 译文条目：1969 条（1949 条 string + 20 条 plurals）
@@ -15,7 +15,7 @@
 
 - 拦截目标应用本地 `Resources` 字符串读取，按资源 ID / 资源名返回内置简体中文译文
 - 处理带占位符的字符串与 plurals（`String.format`）
-- 服务端文案汉化：用量页面由服务端下发的英文文案（额度标题与说明、模型分组名与说明、方案升级说明、升级按钮文案等）在数据模型构造时翻译为中文，并自动把时长中的天/小时/分钟转为中文（当前适配版本）
+- 服务端文案汉化：Remote 插件页分类标题与插件描述（9 条分类 + 57 条描述，前缀匹配截断文案，绘制时翻译）；用量页面由服务端下发的英文文案（额度标题与说明、模型分组名与说明、方案升级说明、升级按钮文案等）在数据模型构造时翻译为中文，并自动把时长中的天/小时/分钟转为中文（当前适配版本）
 - 译文匹配支持「资源名优先 + 资源 ID 校验」：Antigravity 更新导致资源 ID 变化时仍可按资源名命中，同时校验 ID 对应名称避免错译（译文资产 v2 含资源名）
 - 版本兼容性检测：比对当前安装的 Antigravity 版本与模块适配版本；首页状态卡与设置页显示检测结果（已适配 / 未适配 / 未安装），未适配时给出提示，Hook 日志同时记录版本检查结果
 - 模块首页：状态卡、条目数、版本、兼容性检测、打开 Antigravity、模块设置、使用提示、更新提示条

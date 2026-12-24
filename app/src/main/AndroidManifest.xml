@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     package="com.antigravity.zh"
-    android:versionCode="23"
-    android:versionName="1.9">
+    android:versionCode="24"
+    android:versionName="1.10">
     <uses-sdk android:minSdkVersion="26" android:targetSdkVersion="34" />
     <uses-permission android:name="android.permission.INTERNET" />
     <!-- Android 11+ 包可见性：不声明则 getLaunchIntentForPackage 查不到目标应用 -->

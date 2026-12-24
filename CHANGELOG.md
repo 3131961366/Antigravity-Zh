@@ -1,5 +1,11 @@
 # Changelog
 
+## v1.10
+
+- 新增 Remote 插件页服务端文案汉化：分类标题（More Plugins、Productivity & Project Management、Cloud Hosting & Deployment、Developer Tools、Design, Creative & Media、Science、Build with Google、Google Workspace 等 9 条）与 57 条插件描述（插件名保留原文）
+- 插件描述在界面上常被省略号截断，新增前缀匹配（截断/完整两种形态均可命中）；无已知数据模型可 hook，改为在 TextView.setText 与 Canvas.drawText/drawTextRun 绘制时翻译，带结果缓存
+- 版本号 1.10 (24)
+
 ## v1.9
 
 - 新增服务端文案汉化：用量页面中由服务端下发的英文文案（额度标题「Weekly Limit Remaining」等、额度说明「You have used some of your weekly limit, it will fully refresh in …」等、模型分组名「Gemini Models」「Claude and GPT models」、模型分组说明「Models within this group: …」、方案升级说明「You can upgrade to a … plan to receive higher rate limits.」、升级按钮文案「Upgrade to AI Ultra」）在数据模型构造时翻译为中文
